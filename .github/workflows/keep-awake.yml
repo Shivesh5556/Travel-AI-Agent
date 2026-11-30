@@ -1,0 +1,34 @@
+# Render's free plan puts the site to sleep after ~15 minutes with no visitors,
+# and the next visitor waits ~50 seconds while it wakes up. This pings the
+# health check every 10 minutes so it stays awake.
+#
+# Turn it on: GitHub repo -> Settings -> Secrets and variables -> Actions ->
+# Variables -> New repository variable
+#   Name:  KEEP_AWAKE_URL
+#   Value: https://ghumi-ghumi-j028.onrender.com/api/health
+# Without that variable this workflow does nothing.
+#
+# Notes: GitHub may start scheduled runs a few minutes late, and pauses them
+# after 60 days with no commits (one click re-enables). Render's free plan
+# includes 750 instance-hours a month: enough for ONE always-on service.
+name: Keep awake
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping the health check
+        env:
+          URL: ${{ vars.KEEP_AWAKE_URL }}
+        run: |
+          if [ -z "$URL" ]; then
+            echo "KEEP_AWAKE_URL is not set - nothing to do."
+            exit 0
+          fi
+          # 90s: a sleeping free instance can take ~50s to answer.
+          curl --silent --show-error --max-time 90 --retry 2 --output /dev/null \
+               --write-out "HTTP %{http_code} in %{time_total}s\n" "$URL"

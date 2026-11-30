@@ -157,6 +157,8 @@ def compute(travel_total_inr: int, stay_total_inr: int, days: int, travelers: in
         "left_over_inr": max(0, budget_inr - total),
         "per_person_inr": round(total / max(1, travelers)),
         "per_day_inr": round(total / max(1, days)),
+        "travelers": travelers,
+        "days": days,
         # Where the daily numbers came from, so the UI can be honest about it.
         "daily_basis": {
             "city": info["city"],
@@ -166,6 +168,46 @@ def compute(travel_total_inr: int, stay_total_inr: int, days: int, travelers: in
             "note": info["note"],
         },
     }
+
+
+TICKETS_LABEL = "Entry tickets and activities"
+
+
+def with_tickets(result: dict, tickets_inr: int) -> dict:
+    """
+    v32: the plan now knows real entry prices for many places
+    (tools/tickets.py). The daily activities allowance still covers places
+    whose fee we do not know, boat rides and small extras - so the line
+    becomes whichever is LARGER: the allowance or the real tickets. Then the
+    buffer, total and "fits" are worked out again at the same buffer %.
+
+    Returns a new dict; the original is not changed. Calling it twice with
+    the same tickets gives the same answer (the allowance is remembered).
+    """
+    out = {**result, "lines": [dict(line) for line in result.get("lines", [])]}
+    line = next((l for l in out["lines"] if l["label"] == TICKETS_LABEL), None)
+    if line is None:
+        return out
+    allowance = int(line.get("allowance_inr", line["amount_inr"]))
+    new_amount = max(allowance, int(tickets_inr))
+    subtotal = int(out["subtotal_inr"]) - int(line["amount_inr"]) + new_amount
+    line.update(amount_inr=new_amount, allowance_inr=allowance, tickets_inr=int(tickets_inr))
+
+    pct = float(out.get("buffer_percent", BUFFER_PERCENT))
+    buffer = int(subtotal * pct / 100)
+    total = subtotal + buffer
+    for l in out["lines"]:
+        if l["label"].startswith("Buffer"):
+            l["amount_inr"] = buffer
+    budget_inr = int(out["budget_inr"])
+    travelers = int(out.get("travelers") or 1)
+    days = int(out.get("days") or 1)
+    out.update(subtotal_inr=subtotal, buffer_inr=buffer, total_inr=total,
+               fits=total <= budget_inr, over_by_inr=max(0, total - budget_inr),
+               left_over_inr=max(0, budget_inr - total),
+               per_person_inr=round(total / max(1, travelers)),
+               per_day_inr=round(total / max(1, days)))
+    return out
 
 
 def cheapest_possible(days: int, travelers: int, city: str | None = None) -> int:

@@ -80,10 +80,51 @@ export default function TripForm({ interests, onSubmit, busy, ready = true, pref
   const [picked, setPicked] = useState(["Culture & Heritage", "Food"]);
   const [style, setStyle] = useState("balanced");
   const [error, setError] = useState("");
+  // v33: one destination, or a chain of 2-4 cities on one budget.
+  const [multi, setMulti] = useState(false);
+  const [stops, setStops] = useState([
+    { city: "Agra", location: null, nights: 1 },
+    { city: "Jaipur", location: null, nights: 2 },
+  ]);
+  const [returnHome, setReturnHome] = useState(true);
 
   // A destination card on the home page pre-fills the planner.
   useEffect(() => {
     if (!prefill) return;
+    if (prefill.kind === "full") {
+      // v33: everything at once - from a group's verdict or an Instagram Reel.
+      const today0 = defaultDate(0);
+      const start = prefill.start_date && prefill.start_date >= today0 ? prefill.start_date : defaultDate(10);
+      const length = prefill.start_date && prefill.end_date
+        ? Math.max(0, daysBetween(prefill.start_date, prefill.end_date)) : (prefill.days ? prefill.days - 1 : 3);
+      setForm((f) => ({
+        ...f,
+        source_city: prefill.source || f.source_city,
+        source_location: prefill.source ? null : f.source_location,
+        destination_city: prefill.destination ? prefill.destination.split(" → ")[0] : f.destination_city,
+        destination_location: prefill.destination ? null : f.destination_location,
+        start_date: start,
+        end_date: addDays(start, length),
+        budget_inr: prefill.budget || f.budget_inr,
+        notes: (prefill.notes || "").slice(0, 500),
+      }));
+      if (prefill.stops?.length >= 2) {
+        setMulti(true);
+        setStops(prefill.stops.map((st) => ({ city: st.city, location: null, nights: st.nights || 1 })));
+      } else {
+        setMulti(false);
+      }
+      if (prefill.adults) {
+        setAdults(prefill.adults);
+        setChildren(prefill.children || 0);
+      } else if (prefill.travelers) {
+        setAdults(Math.max(1, prefill.travelers - (prefill.children || 0)));
+        setChildren(prefill.children || 0);
+      }
+      if (prefill.interests?.length) setPicked(prefill.interests.filter((i) => interests.includes(i)));
+      if (prefill.style) setStyle(prefill.style);
+      return;
+    }
     const start = form.start_date;
     setForm((f) => ({
       ...f,
@@ -98,7 +139,8 @@ export default function TripForm({ interests, onSubmit, busy, ready = true, pref
 
   const travelers = adults + children;
   const today = defaultDate(0);
-  const days = Math.max(1, daysBetween(form.start_date, form.end_date) + 1);
+  const multiNights = stops.reduce((sum, s) => sum + (Number(s.nights) || 0), 0);
+  const days = multi ? multiNights + 1 : Math.max(1, daysBetween(form.start_date, form.end_date) + 1);
   const nights = Math.max(0, days - 1);
   const budget = Number(form.budget_inr) || 0;
 
@@ -115,10 +157,46 @@ export default function TripForm({ interests, onSubmit, busy, ready = true, pref
       source_location: f.destination_location, destination_location: f.source_location }));
   }
 
+  function setStop(index, change) {
+    setStops((list) => list.map((s, i) => (i === index ? { ...s, ...change } : s)));
+  }
+
+  function submitMulti(notes) {
+    if (!form.source_city.trim()) return setError("Tell us where you are leaving from.");
+    if (stops.some((s) => !s.city.trim())) return setError("Every city needs a name.");
+    const names = [form.source_city, ...stops.map((s) => s.city)].map((c) => c.split(",")[0].trim().toLowerCase());
+    if (names.some((n, i) => i > 0 && n === names[i - 1]))
+      return setError("Two cities in a row are the same - remove one or add nights instead.");
+    if (multiNights > 21) return setError("Trips longer than 21 nights are not supported yet.");
+    onSubmit({
+      source_city: form.source_city,
+      ...(form.source_location ? { source_location: form.source_location } : {}),
+      stops: stops.map((s) => ({ city: s.city, nights: Number(s.nights) || 1,
+        ...(s.location ? { location: s.location } : {}) })),
+      start_date: form.start_date,
+      return_home: returnHome,
+      travelers, adults, children,
+      budget_inr: budget,
+      interests: picked,
+      travel_style: style,
+      notes,
+    });
+  }
+
   function submit(event) {
     event.preventDefault();
     if (busy || !ready) return;
     setError("");
+    if (multi) {
+      if (!form.start_date) return setError("A start date is needed.");
+      if (form.start_date < today) return setError("The trip cannot start in the past.");
+      if (travelers > 20) return setError("At most 20 travellers are supported.");
+      if (budget < 1000) return setError("Budget needs to be at least ₹1,000.");
+      const groupNote = children > 0
+        ? `Group: ${adults} adult${adults > 1 ? "s" : ""} and ${children} child${children > 1 ? "ren" : ""} (age 2-17).`
+        : "";
+      return submitMulti([groupNote, form.notes.trim()].filter(Boolean).join(" ").slice(0, 500));
+    }
     if (!form.start_date || !form.end_date) return setError("Both dates are needed.");
     if (travelers > 20) return setError("At most 20 travellers are supported.");
     if (!form.source_city.trim() || !form.destination_city.trim()) return setError("Both cities are needed.");
@@ -170,6 +248,56 @@ export default function TripForm({ interests, onSubmit, busy, ready = true, pref
 
       {error && <div className="error-box" role="alert">{error}</div>}
 
+      <div className="mode-switch" role="group" aria-label={t("Trip type")}>
+        <button type="button" className="chip" aria-pressed={!multi} onClick={() => setMulti(false)}>{t("One city")}</button>
+        <button type="button" className="chip" aria-pressed={multi} onClick={() => setMulti(true)}>{t("Several cities")}</button>
+      </div>
+
+      {multi ? (
+        <div className="multi-route">
+          <CityAutocomplete id="from-multi" label={t("Leaving from")} value={form.source_city} location={form.source_location} onChange={(text, location) => setForm((f) => ({ ...f, source_city: text, source_location: location }))} placeholder="Delhi" />
+          <ol className="multi-stops">
+            {stops.map((stop, i) => (
+              <li key={i} className="multi-stop">
+                <span className="order" aria-hidden="true">{i + 1}</span>
+                <CityAutocomplete id={`stop-${i}`} label={t("City {n}", { n: i + 1 })} value={stop.city} location={stop.location}
+                  onChange={(text, location) => setStop(i, { city: text, location })} placeholder="Agra" />
+                <div className="field nights">
+                  <label htmlFor={`nights-${i}`}>{t("Nights")}</label>
+                  <input id={`nights-${i}`} type="number" min="1" max="14" value={stop.nights}
+                    onChange={(e) => setStop(i, { nights: Math.max(1, Math.min(14, Number(e.target.value) || 1)) })} />
+                </div>
+                {stops.length > 2 && (
+                  <button type="button" className="btn btn-ghost btn-small" aria-label={t("Remove city {n}", { n: i + 1 })}
+                    onClick={() => setStops((list) => list.filter((_, j) => j !== i))}>✕</button>
+                )}
+              </li>
+            ))}
+          </ol>
+          <div className="multi-actions">
+            {stops.length < 4 && (
+              <button type="button" className="btn btn-ghost btn-small"
+                onClick={() => setStops((list) => [...list, { city: "", location: null, nights: 2 }])}>
+                {t("+ Add a city")}
+              </button>
+            )}
+            <label className="check">
+              <input type="checkbox" checked={returnHome} onChange={(e) => setReturnHome(e.target.checked)} />
+              {t("Come back home at the end")}
+            </label>
+          </div>
+          <div className="field">
+            <label htmlFor="start-multi">{t("Start date")}</label>
+            <input id="start-multi" type="date" min={today} value={form.start_date}
+              onChange={(e) => set("start_date", e.target.value)} />
+            <span className="hint">
+              {t("Back on {d}. One budget covers every city; costlier cities get a bigger share.",
+                { d: addDays(form.start_date, multiNights) })}
+            </span>
+          </div>
+        </div>
+      ) : (
+      <>
       <div className="route-row">
         <CityAutocomplete id="from" label={t("Leaving from")} value={form.source_city} location={form.source_location} onChange={(text, location) => setForm((f) => ({ ...f, source_city: text, source_location: location }))} placeholder="Dehradun" />
         <button type="button" className="swap-btn" onClick={swap} aria-label={t("Swap cities")} title={t("Swap cities")}>⇄</button>
@@ -189,6 +317,8 @@ export default function TripForm({ interests, onSubmit, busy, ready = true, pref
           <input id="end" type="date" min={form.start_date} value={form.end_date} onChange={(e) => set("end_date", e.target.value)} />
         </div>
       </div>
+      </>
+      )}
 
       <div className="field travellers">
         <label>{t("Travellers")}</label>

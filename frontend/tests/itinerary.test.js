@@ -85,3 +85,20 @@ test("an edited route replaces an unrelated restaurant with an explicit meal bre
   assert.ok(timed.lunchAt, "the meal time is still reserved");
   assert.equal(lunch.name, "Distant cafe");
 });
+
+test("real road times are used only while the order they were measured in holds", () => {
+  const a = { name: "A", lat: 26.95, lon: 75.85, visit_hours: 1, leg_km: 6, drive_min: 60, drive_live: true, drive_from: "__stay__" };
+  const b = { name: "B", lat: 26.96, lon: 75.86, visit_hours: 1, leg_km: 1, drive_min: 30, drive_live: true, drive_from: "A" };
+  const measured = timeDay({ date: "2026-10-27", start_hour: 9, stops: [a, b] }, stay);
+  assert.equal(measured.stops[0].startLabel, "10:00 AM");      // 9:00 + the measured 60 min
+  assert.equal(measured.stops[1].start, 11.5);                 // 11:00 + 30 min
+  // Reordered: B now comes first, so its "from A" time no longer applies.
+  const moved = timeDay({ date: "2026-10-27", start_hour: 9, stops: [b, a] }, stay);
+  assert.notEqual(moved.stops[0].start, 9.5);
+});
+
+test("estimated drive times are not treated as measured", () => {
+  const a = { name: "A", lat: 26.95, lon: 75.85, visit_hours: 1, leg_km: 2, drive_min: 90, drive_live: false, drive_from: "__stay__" };
+  const timed = timeDay({ date: "2026-10-27", start_hour: 9, stops: [a] }, stay);
+  assert.ok(timed.stops[0].start < 9.5);
+});

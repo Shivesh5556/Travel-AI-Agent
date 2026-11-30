@@ -175,9 +175,67 @@ def validate_payment_config() -> None:
 
 # ---------- Database ----------
 # Default is a SQLite file so you can just run the project with no setup.
-# For Postgres put this in .env instead:
-#   DATABASE_URL=postgresql+asyncpg://user:pass@localhost:5432/ghumi
-DATABASE_URL = _get("DATABASE_URL", "sqlite+aiosqlite:///./ghumi.db")
+# On Render's free plan that file is wiped whenever the instance sleeps or
+# restarts, so for the live site use a free hosted Postgres (Neon, Supabase)
+# and paste its URL as DATABASE_URL. Paste it exactly as the provider gives
+# it, e.g.  postgresql://user:pass@ep-xyz.neon.tech/ghumi?sslmode=require
+# normalise_database_url() turns that into what SQLAlchemy + asyncpg need.
+_DB_DEFAULT = "sqlite+aiosqlite:///./ghumi.db"
+
+
+def normalise_database_url(url: str) -> tuple[str, dict]:
+    """
+    Turn whatever a hosting provider hands you into (url, connect_args) that
+    SQLAlchemy's async engine accepts.
+
+      postgres://...            -> postgresql+asyncpg://...   (Heroku/Render style)
+      postgresql://...          -> postgresql+asyncpg://...   (Neon/Supabase style)
+      ?sslmode=require          -> removed from the URL, ssl=True passed instead,
+                                   because asyncpg does not understand sslmode
+      ?channel_binding=require  -> removed (asyncpg does not take it either)
+
+    SQLite URLs and URLs that already name a driver come back unchanged.
+    """
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+    url = (url or "").strip() or _DB_DEFAULT
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    if not url.startswith("postgresql"):
+        return url, {}
+    if url.startswith("postgresql://"):
+        url = "postgresql+asyncpg://" + url[len("postgresql://"):]
+
+    parts = urlsplit(url)
+    query = dict(parse_qsl(parts.query, keep_blank_values=True))
+    connect_args: dict = {}
+    sslmode = query.pop("sslmode", None) or query.pop("ssl", None)
+    query.pop("channel_binding", None)
+    if sslmode and sslmode.lower() not in {"disable", "allow", "false", "0"}:
+        connect_args["ssl"] = True
+    url = urlunsplit(parts._replace(query=urlencode(query)))
+    return url, connect_args
+
+
+DATABASE_URL, DATABASE_CONNECT_ARGS = normalise_database_url(_get("DATABASE_URL", _DB_DEFAULT))
+
+
+# ---------- Sharing (v32) ----------
+# A share link is a read-only snapshot of a plan that lives this many days.
+SHARE_TTL_DAYS = max(1, int(_get("SHARE_TTL_DAYS", "7")))
+MAX_SHARES_PER_HOUR = max(1, int(_get("MAX_SHARES_PER_HOUR", "20")))
+MAX_EDITS_PER_HOUR = max(1, int(_get("MAX_EDITS_PER_HOUR", "20")))
+# Your site's public address, used in share links. Optional: without it the
+# link is built from the address the request came in on.
+PUBLIC_BASE_URL = _get("PUBLIC_BASE_URL").rstrip("/")
+
+
+# ---------- Group trips (v33) ----------
+GROUP_TTL_DAYS = max(1, int(_get("GROUP_TTL_DAYS", "30")))
+MAX_GROUP_ACTIONS_PER_HOUR = max(1, int(_get("MAX_GROUP_ACTIONS_PER_HOUR", "120")))
+
+
+MAX_INSPIRE_PER_HOUR = max(1, int(_get("MAX_INSPIRE_PER_HOUR", "30")))
 
 
 # ---------- Cache ----------

@@ -13,8 +13,7 @@ SQLAlchemy==2.0.36
 # "the greenlet library is required". Pinning it explicitly avoids that.
 greenlet>=3.1.1
 aiosqlite==0.20.0
-# Uncomment if you switch DATABASE_URL to Postgres:
-# asyncpg==0.30.0
+asyncpg==0.30.0         # only used when DATABASE_URL points at Postgres
 alembic==1.14.0
 
 # HTTP + config

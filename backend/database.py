@@ -18,10 +18,17 @@ class Base(DeclarativeBase):
     pass
 
 
+_IS_POSTGRES = config.DATABASE_URL.startswith("postgresql")
+
 engine = create_async_engine(
     config.DATABASE_URL,
     echo=False,          # set True if you want to see every SQL query printed
     future=True,
+    connect_args=config.DATABASE_CONNECT_ARGS,
+    # Hosted Postgres (Neon, Supabase) closes idle connections. pool_pre_ping
+    # checks a connection before using it, so a sleeping database never turns
+    # into a 500 error on the first request after a quiet hour.
+    **({"pool_pre_ping": True, "pool_recycle": 300} if _IS_POSTGRES else {}),
 )
 
 SessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
@@ -57,6 +64,9 @@ def _add_missing_columns(sync_conn):
     if "owner_id" not in have:
         sync_conn.execute(text("ALTER TABLE trips ADD COLUMN owner_id VARCHAR(64)"))
         print("[db] added trips.owner_id")
+    if "request" not in have:
+        sync_conn.execute(text("ALTER TABLE trips ADD COLUMN request JSON"))
+        print("[db] added trips.request")
     # SQLite does not enforce VARCHAR widths. PostgreSQL needs the explicit
     # widening so existing deployments accept the full UUID identifiers.
     if sync_conn.dialect.name == "postgresql":

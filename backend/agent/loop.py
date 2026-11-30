@@ -42,7 +42,8 @@ from agent.registry import TOOL_SCHEMAS, run_tool, short_summary
 from dayplanner import build_day_plan, total_distance
 from rag.retriever import retriever
 from schemas import TripRequest
-from tools import city_prices, geo, places, stays, transport, weather
+from tools import budget as budget_tool
+from tools import city_prices, geo, places, routing, stays, tickets, transport, weather
 from tools.geo import haversine_km
 
 SYSTEM_PROMPT = """You are the planning agent for Ghumi Ghumi, a travel planner
@@ -114,6 +115,41 @@ async def plan_trip(trip_id: str, req: TripRequest) -> dict:
         return await _plan_trip(trip_id, req)
 
 
+def finish_money(plan: dict, req: TripRequest) -> None:
+    """
+    Add up the real entry tickets for the stops in the plan (tools/tickets.py)
+    and make the budget cover them. Safe to call again after any change to
+    the days (the chat editor does): the result depends only on the stops.
+    """
+    if not plan.get("days") or not plan.get("budget"):
+        return
+    found = tickets.trip_tickets(plan["days"], req.destination_city, req.num_adults, req.children)
+    budget = budget_tool.with_tickets(plan["budget"], found["known_total_inr"])
+    line = next((l for l in budget["lines"] if l["label"] == budget_tool.TICKETS_LABEL), {})
+    allowance = int(line.get("allowance_inr", 0))
+    known, unknown = found["known_total_inr"], found["unknown_count"]
+    if known > allowance:
+        priciest = max(found["items"], key=lambda i: i["total_inr"], default=None)
+        note = (f"Entry tickets with known prices come to Rs {known:,} for your group, more than "
+                f"the Rs {allowance:,} activities allowance, so the budget now uses the real "
+                f"tickets.")
+        if priciest and not budget["fits"]:
+            note += (f" Skipping {priciest['name']} would save Rs {priciest['total_inr']:,}.")
+    elif found["items"]:
+        note = (f"Known entry tickets come to Rs {known:,} for your group - inside the "
+                f"Rs {allowance:,} activities allowance.")
+    else:
+        note = ""
+    if unknown:
+        note += (f" {unknown} place(s) have no published price we could confirm; "
+                 f"the activities allowance covers them.")
+    found["allowance_inr"] = allowance
+    found["note"] = note.strip()
+    plan["tickets"] = found
+    plan["budget"] = budget
+    plan["fits"] = budget["fits"]
+
+
 async def _plan_trip(trip_id: str, req: TripRequest) -> dict:
     """Run the whole thing. Returns the finished plan dictionary."""
     started = time.perf_counter()
@@ -151,6 +187,18 @@ async def _plan_trip(trip_id: str, req: TripRequest) -> dict:
                           "instead of the model.", kind="warn")
 
     await _fill_gaps(trip_id, req, context)
+
+    # v32: estimated hotel prices follow the tourist calendar (Goa at New
+    # Year, hill stations in May-June, Diwali week everywhere).
+    season = stays.apply_season(context.get("stay_options", []), req.destination_city,
+                                req.start_date, req.end_date)
+    context["season"] = season
+    if season["factor"] != 1.0:
+        direction = "up" if season["factor"] > 1 else "down"
+        await events.emit(trip_id, "season",
+                          f"Your dates fall in the {season['label']}: estimated hotel prices "
+                          f"adjusted {direction} (x{season['factor']:g})", kind="think",
+                          data=season)
 
     # Price every stay for the WHOLE group (rooms, or beds for a hostel).
     context["stay_options"] = stays.price_for_group(
@@ -284,6 +332,16 @@ async def _plan_trip(trip_id: str, req: TripRequest) -> dict:
     # the event stream shows the agent correcting itself.
     await _repair(trip_id, req, days, prefs)
 
+    # ---------- 4c: real road times (v32) ----------
+    # The days were timed with straight lines. Ask for the real driving route
+    # of each day; a day that no longer fits loses its least important stop.
+    drive = await routing.attach_drive_times(days, (hotel_lat, hotel_lon))
+    if drive["days_routed"]:
+        moved = f", moved {drive['stops_moved']} stop(s) that no longer fit" if drive["stops_moved"] else ""
+        await events.emit(trip_id, "roads",
+                          f"Measured real road times for {drive['days_routed']} of "
+                          f"{drive['days']} days{moved}", kind="tool", data=drive)
+
     await events.emit(
         trip_id, "route_done",
         f"{len(days)} days planned, {total_distance(days)}km of travel in total",
@@ -326,6 +384,7 @@ async def _plan_trip(trip_id: str, req: TripRequest) -> dict:
         "reason": decision.get("reason", ""),
         "preferences": prefs,
         "transport_note": transport_note,
+        "season": context.get("season"),
     }
 
     # ---------- 5: review the draft and FIX it (the traveller never sees this) ----------
@@ -346,6 +405,9 @@ async def _plan_trip(trip_id: str, req: TripRequest) -> dict:
     prose = await _write_itinerary(trip_id, req, plan["days"], tips, prefs)
     for day in plan["days"]:
         day["description"] = prose.get(day["day_number"], "")
+
+    # ---------- 6b: real entry tickets into the budget (v32) ----------
+    finish_money(plan, req)
 
     # ---------- 7: what the traveller should know ----------
     # Only things no change to the plan can fix: over budget, altitude, rain on

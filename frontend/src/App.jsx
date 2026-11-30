@@ -6,10 +6,24 @@ import Checkout from "./components/Checkout.jsx";
 import { Faq, HowItWorks, PopularTrips, WhyGhumi } from "./components/HomeSections.jsx";
 import PlanningProgress from "./components/PlanningProgress.jsx";
 import PlanView from "./components/PlanView.jsx";
+import GroupView from "./components/GroupView.jsx";
+import ReelImport from "./components/ReelImport.jsx";
 import SetupNeeded from "./components/SetupNeeded.jsx";
 import TripForm from "./components/TripForm.jsx";
 
 const ACTIVE_TRIP_KEY = "gg-active-trip";
+
+// v32: a read-only shared plan opens at /?share=TOKEN
+function readShareToken() {
+  try { return new URLSearchParams(window.location.search).get("share"); }
+  catch { return null; }
+}
+
+// v33: a group trip opens at /?group=TOKEN
+function readGroupToken() {
+  try { return new URLSearchParams(window.location.search).get("group"); }
+  catch { return null; }
+}
 
 function restoreTripId() {
   try { return sessionStorage.getItem(ACTIVE_TRIP_KEY) || null; }
@@ -39,6 +53,11 @@ function AppInner() {
   const [error, setError] = useState("");
   const [checkingOut, setCheckingOut] = useState(false);
   const [prefill, setPrefill] = useState(null);
+  // Bumped when a chat edit re-plans the SAME trip id, so the live view restarts.
+  const [runKey, setRunKey] = useState(0);
+  const [sharedToken, setSharedToken] = useState(readShareToken);
+  const [sharedTrip, setSharedTrip] = useState(null);
+  const [groupToken, setGroupToken] = useState(readGroupToken);
 
   // Load the interest list and what the backend has switched on.
   useEffect(() => {
@@ -50,6 +69,63 @@ function AppInner() {
       })
       .catch((e) => setError("Cannot reach the backend. Is uvicorn running? " + e.message));
   }, []);
+
+  // A shared plan: fetch the read-only copy. Nothing is stored in this tab.
+  useEffect(() => {
+    if (!sharedToken) return;
+    let cancelled = false;
+    setSharedTrip(null);
+    api.getShared(sharedToken)
+      .then((data) => {
+        if (!cancelled) setSharedTrip({ ...data, id: data.token, alerts: [], status: "done" });
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e.message);
+      });
+    return () => { cancelled = true; };
+  }, [sharedToken]);
+
+  function leaveShared() {
+    try { window.history.replaceState(null, "", "/"); } catch { /* ignore */ }
+    setSharedToken(null);
+    setSharedTrip(null);
+    setGroupToken(null);
+    setError("");
+  }
+
+  // "Plan again with the group's picks": the whole form, filled in, with the
+  // group's verdict as notes. The planner then treats it like any new trip.
+  function planAgainFromGroup(group) {
+    const req = group.request || {};
+    leaveShared();
+    setPrefill({
+      kind: "full",
+      source: req.source_city || group.source_city,
+      destination: req.destination_city || group.destination_city,
+      stops: req.stops || null,
+      start_date: group.start_date,
+      end_date: group.end_date,
+      adults: req.adults ?? null,
+      children: req.children ?? 0,
+      travelers: group.travelers,
+      budget: group.budget_inr,
+      interests: group.interests || [],
+      style: group.travel_style,
+      notes: group.group_notes,
+      nonce: Date.now(),
+    });
+    setTimeout(() => document.getElementById("planner")?.scrollIntoView({ behavior: "smooth" }), 50);
+  }
+
+  // Called by the chat box after a change was accepted.
+  async function onEdited(result) {
+    if (result?.mode === "replan") {
+      setRunKey((k) => k + 1);       // same trip id, planning again: reopen the live view
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      setTrip(await api.getTrip(tripId));
+    }
+  }
 
   // Only the opaque current-trip id is stored in this tab. The server keeps
   // plans for up to six hours; refresh can resume without storing plan or PII.
@@ -140,7 +216,7 @@ function AppInner() {
       close();
       if (pollTimer) clearTimeout(pollTimer);
     };
-  }, [tripId]);
+  }, [tripId, runKey]);
 
   async function startTrip(body) {
     if (creatingRef.current) return;
@@ -177,6 +253,10 @@ function AppInner() {
 
   async function goHome() {
     if (creatingRef.current) return;
+    if (sharedToken || groupToken) {
+      leaveShared();
+      return;
+    }
     if (tripId) {
       try { await api.deleteTrip(tripId); }
       catch (e) { setError(e.message); return; }
@@ -193,8 +273,9 @@ function AppInner() {
     document.getElementById("planner")?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
-  const notReady = config && Array.isArray(config.missing_keys) && config.missing_keys.length > 0;
-  const onHome = !notReady && !tripId;
+  const viewing = sharedToken || groupToken;
+  const notReady = !viewing && config && Array.isArray(config.missing_keys) && config.missing_keys.length > 0;
+  const onHome = !notReady && !tripId && !viewing;
 
   return (
     <>
@@ -245,6 +326,10 @@ function AppInner() {
                   <li><span className="usp-n">04</span><div><strong>{t("Keeps watching")}</strong><span>{t("If the forecast turns, it tells you which days to swap.")}</span></div></li>
                 </ul>
               </div>
+              <ReelImport onUse={(fill) => {
+                setPrefill(fill);
+                setTimeout(() => document.getElementById("planner")?.scrollIntoView({ behavior: "smooth" }), 50);
+              }} />
               <TripForm interests={interests} onSubmit={startTrip} busy={creating || running} ready={Boolean(config)} prefill={prefill} />
             </div>
             <div className="hero-road" aria-hidden="true" />
@@ -259,8 +344,34 @@ function AppInner() {
         </>
       )}
 
+      {/* ---------------- a group trip ---------------- */}
+      {groupToken && !sharedToken && (
+        <main className="wrap trip-wrap">
+          <GroupView token={groupToken} onPlanAgain={planAgainFromGroup} />
+        </main>
+      )}
+
+      {/* ---------------- a shared, read-only plan ---------------- */}
+      {sharedToken && (
+        <main className="wrap trip-wrap">
+          <div className="notice info shared-banner">
+            {t("A read-only copy of a trip someone shared with you.")}
+            {sharedTrip?.expires_at && (
+              <> {t("This link works until {d}.", {
+                d: new Date(sharedTrip.expires_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
+              })}</>
+            )}
+            <div className="fix">
+              <button className="btn btn-small" onClick={leaveShared}>{t("Plan your own trip")}</button>
+            </div>
+          </div>
+          {!sharedTrip && !error && <div className="narrow-card"><p className="hint">{t("Loading the shared plan…")}</p></div>}
+          {sharedTrip && <PlanView trip={sharedTrip} readOnly sharedToken={sharedToken} />}
+        </main>
+      )}
+
       {/* ---------------- a trip: planning, plan, checkout ---------------- */}
-      {!notReady && tripId && (
+      {!notReady && !viewing && tripId && (
         <main className="wrap trip-wrap">
           {running && (
             <div className="narrow-card">
@@ -274,6 +385,7 @@ function AppInner() {
               paymentsOn={config?.payments}
               onRefreshAlerts={recheck}
               onCheckout={() => setCheckingOut(true)}
+              onEdited={onEdited}
             />
           )}
 
