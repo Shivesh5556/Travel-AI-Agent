@@ -214,7 +214,24 @@ async def purge_old_trips(max_age_hours: float | None = None) -> int:
         for trip_id in old_ids:
             cleanup(trip_id)
         print(f"[monitor] removed {len(old_ids)} trip(s) older than {hours}h")
+    await purge_expired_shares()
+    await purge_expired_groups()
     return len(old_ids)
+
+
+async def purge_expired_shares() -> int:
+    """Share links live SHARE_TTL_DAYS; their snapshots are deleted after that."""
+    from datetime import datetime, timezone
+    from sqlalchemy import delete
+    from db_models import SharedTrip
+    async with SessionLocal() as session:
+        result = await session.execute(
+            delete(SharedTrip).where(SharedTrip.expires_at < datetime.now(timezone.utc)))
+        await session.commit()
+    removed = result.rowcount or 0
+    if removed:
+        print(f"[monitor] removed {removed} expired share link(s)")
+    return removed
 
 
 async def _loop():
@@ -258,3 +275,22 @@ def stop():
 #   celery -A worker worker      (the thing doing the work)
 #
 # run_once() above is already the task body - it would not need to change.
+
+
+
+async def purge_expired_groups() -> int:
+    """Group trips live GROUP_TTL_DAYS. Delete the children first: SQLite does
+    not enforce ON DELETE CASCADE unless told to, so do not rely on it."""
+    from datetime import datetime, timezone
+    from sqlalchemy import delete, select
+    from db_models import GroupExpense, GroupMember, GroupVote, TripGroup
+    async with SessionLocal() as session:
+        tokens = (await session.execute(select(TripGroup.token).where(
+            TripGroup.expires_at < datetime.now(timezone.utc)))).scalars().all()
+        if tokens:
+            for model in (GroupVote, GroupExpense, GroupMember):
+                await session.execute(delete(model).where(model.group_token.in_(tokens)))
+            await session.execute(delete(TripGroup).where(TripGroup.token.in_(tokens)))
+            await session.commit()
+            print(f"[monitor] removed {len(tokens)} expired group trip(s)")
+    return len(tokens)

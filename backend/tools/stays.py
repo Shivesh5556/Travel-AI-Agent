@@ -474,3 +474,29 @@ def _offline_stays(lat: float, lon: float, city: str, nights: int) -> list[dict]
                        "unreachable, so no specific property is listed"),
         })
     return stays
+
+
+def apply_season(stays: list[dict], city: str, start_date, end_date) -> dict:
+    """
+    v32: move ESTIMATED hotel prices with the tourist calendar (see
+    city_prices.season_factor). A real quoted price is never touched - only
+    the ones we estimated, which are labelled as estimates already.
+    Changes the list in place and returns what was applied, for the UI.
+    """
+    season = city_prices.season_factor(city, start_date, end_date)
+    factor = season["factor"]
+    if factor == 1.0:
+        return season
+    for stay in stays:
+        if not stay.get("price_is_estimate") or stay.get("season_factor"):
+            continue
+        nightly = int(round(stay["price_per_night_inr"] * factor / 10) * 10)
+        nights = (stay["total_inr"] // stay["price_per_night_inr"]
+                  if stay.get("total_inr") and stay.get("price_per_night_inr") else None)
+        stay["base_price_per_night_inr"] = stay["price_per_night_inr"]
+        stay["price_per_night_inr"] = nightly
+        if nights:
+            stay["total_inr"] = nightly * nights
+        stay["season_factor"] = factor
+        stay["season_note"] = f"{season['label']} (x{factor:g}, estimate)"
+    return season

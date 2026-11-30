@@ -72,14 +72,44 @@ export const api = {
     request("/api/translate", { method: "POST", body: JSON.stringify({ lang, texts }) }),
   searchCities: (q) => request(`/api/geo/search?q=${encodeURIComponent(q)}`),
 
+  // v33: a body with "stops" is a multi-city trip.
   createTrip: (body, idempotencyKey) =>
-    request("/api/trips", {
+    request(body.stops ? "/api/trips/multi" : "/api/trips", {
       method: "POST",
       headers: { "Idempotency-Key": idempotencyKey },
       body: JSON.stringify(body),
     }),
   getTrip: (id) => request(`/api/trips/${id}`),
   deleteTrip: (id) => request(`/api/trips/${id}`, { method: "DELETE" }),
+
+  // v32: change a plan with one sentence. mode "local" = done already,
+  // mode "replan" = the agent is planning again (watch the stream).
+  editTrip: (id, message) =>
+    request(`/api/trips/${id}/edit`, { method: "POST", body: JSON.stringify({ message }) }),
+  shareTrip: (id) => request(`/api/trips/${id}/share`, { method: "POST" }),
+  getShared: (token) => request(`/api/shared/${encodeURIComponent(token)}`),
+  // v33: read places out of an Instagram Reel / YouTube link or caption.
+  inspire: (url, text) => request("/api/inspire", { method: "POST", body: JSON.stringify({ url, text }) }),
+  // v33: group trips. The member key (from joinGroup) proves who is voting.
+  startGroup: (id) => request(`/api/trips/${id}/group`, { method: "POST" }),
+  getGroup: (token, key) =>
+    request(`/api/groups/${encodeURIComponent(token)}`, { headers: key ? { "X-Member-Key": key } : {} }),
+  joinGroup: (token, name) =>
+    request(`/api/groups/${encodeURIComponent(token)}/members`, { method: "POST", body: JSON.stringify({ name }) }),
+  voteGroup: (token, key, stopKey, value) =>
+    request(`/api/groups/${encodeURIComponent(token)}/votes`, {
+      method: "POST", headers: { "X-Member-Key": key }, body: JSON.stringify({ stop_key: stopKey, value }),
+    }),
+  addExpense: (token, key, body) =>
+    request(`/api/groups/${encodeURIComponent(token)}/expenses`, {
+      method: "POST", headers: { "X-Member-Key": key }, body: JSON.stringify(body),
+    }),
+  deleteExpense: (token, key, id) =>
+    request(`/api/groups/${encodeURIComponent(token)}/expenses/${encodeURIComponent(id)}`, {
+      method: "DELETE", headers: { "X-Member-Key": key },
+    }),
+  calendarUrl: (id) => `/api/trips/${encodeURIComponent(id)}/calendar.ics`,
+  sharedCalendarUrl: (token) => `/api/shared/${encodeURIComponent(token)}/calendar.ics`,
 
   runMonitor: (tripId) =>
     request(`/api/monitor/run${tripId ? `?trip_id=${encodeURIComponent(tripId)}` : ""}`, { method: "POST" }),

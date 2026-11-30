@@ -72,6 +72,14 @@ MUST_RE = re.compile(
     r"([A-Z][\w'’\-]*(?:\s+(?:[A-Z][\w'’\-]*|ki|ka|ke|of|the|de))*)")
 
 
+# v33: leave ONE named place out ("skip the place Albert Hall Museum"). A plain
+# "skip ... museum" means every museum; this phrase means just that one.
+# Group votes and the chat editor write it.
+SKIP_PLACE_RE = re.compile(
+    r"(?i:skip|avoid|leave out)\s+(?i:the\s+place)\s+"
+    r"([A-Z][\w'’\-]*(?:\s+(?:[A-Z][\w'’\-]*|ki|ka|ke|of|the|de))*)")
+
+
 def empty() -> dict:
     return {"diet": None, "max_stops_per_day": None, "pace": None, "avoid_kinds": [],
             "avoid_words": [], "avoid_modes": [], "no_flights_before": None,
@@ -169,6 +177,16 @@ def parse_rules(notes: str, children: int = 0) -> dict:
         if re.search(rf"\b(?:love|like|enjoy|into|interested in|want|keen on|fan of|for)\b[^.]*?\b(?:{pattern})\b",
                      positive_text):
             _add(prefs["extra_interests"], [interest])
+
+    # ---- named places to leave out ----
+    left_out = []
+    for m in SKIP_PLACE_RE.finditer(text):
+        name = m.group(1).strip(" .,'")
+        if 3 <= len(name) <= 60:
+            _add(prefs["avoid_words"], [name.lower()])
+            left_out.append(name)
+    if left_out:
+        chips.append("Leaving out: " + ", ".join(left_out[:3]))
 
     # ---- named places ----
     for m in MUST_RE.finditer(text):

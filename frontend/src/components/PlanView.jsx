@@ -6,6 +6,8 @@ import BudgetPanel from "./BudgetPanel.jsx";
 import Checklist from "./Checklist.jsx";
 import RoadmapView from "./RoadmapView.jsx";
 import StayPicks from "./StayPicks.jsx";
+import { EditChat, ShareActions } from "./TripTools.jsx";
+import MultiCityView from "./MultiCityView.jsx";
 import { ConfidenceChip, WhyLine } from "./Why.jsx";
 
 /*
@@ -55,7 +57,8 @@ const WEATHER_ICON = (desc = "", rain) => {
 };
 
 
-export default function PlanView({ trip, paymentsOn, onCheckout, onRefreshAlerts }) {
+export default function PlanView({ trip, paymentsOn, onCheckout, onRefreshAlerts, onEdited,
+                                  readOnly = false, sharedToken = null, embedded = false }) {
   const { money, approx } = useMoney();
   const [timedDays, setTimedDays] = useState(null);
   const [copied, setCopied] = useState("");
@@ -101,6 +104,12 @@ export default function PlanView({ trip, paymentsOn, onCheckout, onRefreshAlerts
             ))}
           </ul>
         )}
+        {!readOnly && !plan.multi_city && (
+          <>
+            <p className="hint">{t("You can fix it from here - for example \"budget 50k\" or \"make it 2 days\".")}</p>
+            <EditChat trip={trip} onEdited={onEdited} />
+          </>
+        )}
       </div>
     );
   }
@@ -138,15 +147,23 @@ export default function PlanView({ trip, paymentsOn, onCheckout, onRefreshAlerts
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  if (plan.multi_city) {
+    return <MultiCityView trip={trip} readOnly={readOnly} sharedToken={sharedToken} />;
+  }
+
   return (
-    <div className="plan-layout">
+    <div className={`plan-layout${embedded ? " embedded" : ""}`}>
       <div className="plan-main">
-        <TranslationNotice status={trStatus} retry={trRetry} />
+        {!embedded && <TranslationNotice status={trStatus} retry={trRetry} />}
         {/* title strip */}
-        <div className="plan-title">
-          <p className="eyebrow">{trip.start_date} → {trip.end_date} · {trip.travelers} {trip.travelers > 1 ? t("travellers") : t("traveller")}</p>
-          <h2>{trip.source_city} <span className="arrow">→</span> {trip.destination_city}</h2>
-        </div>
+        {!embedded && (
+          <div className="plan-title">
+            <p className="eyebrow">{trip.start_date} → {trip.end_date} · {trip.travelers} {trip.travelers > 1 ? t("travellers") : t("traveller")}</p>
+            <h2>{trip.source_city} <span className="arrow">→</span> {trip.destination_city}</h2>
+          </div>
+        )}
+
+        {!readOnly && !embedded && <EditChat trip={trip} onEdited={onEdited} />}
 
         {/* headline numbers */}
         <div className="stat-row" id="overview">
@@ -230,13 +247,17 @@ export default function PlanView({ trip, paymentsOn, onCheckout, onRefreshAlerts
                   </p>
                   <p className="price-line">
                     <strong className="num">{money(transport.return_total_inr ?? transport.total_inr * 2)}</strong>{" "}
-                    {t("return, for {n}", { n: `${trip.travelers} ${trip.travelers > 1 ? t("travellers") : t("traveller")}` })}
+                    {transport.one_way_leg
+                      ? t("one way, for {n}", { n: `${trip.travelers} ${trip.travelers > 1 ? t("travellers") : t("traveller")}` })
+                      : t("return, for {n}", { n: `${trip.travelers} ${trip.travelers > 1 ? t("travellers") : t("traveller")}` })}
                   </p>
-                  <p className="hint nm">
-                    {t("{x} per person there and back", { x: money(transport.return_per_person_inr ?? (transport.total_inr * 2) / Math.max(1, trip.travelers)) })}
-                    {" · "}
-                    {t("{x} each way for everyone", { x: money(transport.one_way_total_inr ?? transport.total_inr) })}
-                  </p>
+                  {!transport.one_way_leg && (
+                    <p className="hint nm">
+                      {t("{x} per person there and back", { x: money(transport.return_per_person_inr ?? (transport.total_inr * 2) / Math.max(1, trip.travelers)) })}
+                      {" · "}
+                      {t("{x} each way for everyone", { x: money(transport.one_way_total_inr ?? transport.total_inr) })}
+                    </p>
+                  )}
                   {transport.return_fare_note && <p className="hint nm">{tr(transport.return_fare_note)}</p>}
                   <p className="hint nm">{t("Source:")} {transport.source}</p>
                 </div>
@@ -278,7 +299,7 @@ export default function PlanView({ trip, paymentsOn, onCheckout, onRefreshAlerts
                   <li key={option.carrier + option.total_inr}>
                     <span className="order">{option.mode}</span>
                     <span>{option.carrier}</span>
-                    <span className="kind num">{option.duration} · {money(option.return_total_inr ?? option.total_inr * 2)} {t("return")}</span>
+                    <span className="kind num">{option.duration} · {money(option.return_total_inr ?? option.total_inr * 2)} {option.one_way_leg ? t("one way") : t("return")}</span>
                   </li>
                 ))}
               </ul>
@@ -293,7 +314,7 @@ export default function PlanView({ trip, paymentsOn, onCheckout, onRefreshAlerts
           )}
         </div>
 
-        <BudgetPanel budget={budget} />
+        <BudgetPanel budget={budget} tickets={plan.tickets} season={plan.season} />
 
         {weather && (
           <div className="card" id="weather">
@@ -345,7 +366,7 @@ export default function PlanView({ trip, paymentsOn, onCheckout, onRefreshAlerts
       </div>
 
       {/* sticky rail */}
-      <aside className="plan-rail">
+      {!embedded && <aside className="plan-rail">
         {budget && (
           <div className={`rail-card verdict-mini ${budget.fits ? "fits" : "over"}`}>
             <span className="label">{budget.fits ? t("Estimated to fit your budget") : t("Estimated over budget")}</span>
@@ -373,18 +394,21 @@ export default function PlanView({ trip, paymentsOn, onCheckout, onRefreshAlerts
         <div className="rail-card actions">
           <button className="btn btn-ghost btn-small" onClick={copyPlan}>{t("📋 Copy plan as text")}</button>
           <button className="btn btn-ghost btn-small" onClick={() => window.print()}>{t("🖨 Print / save PDF")}</button>
-          <button className="btn btn-ghost btn-small" onClick={onRefreshAlerts}>{t("🌦 Re-check this trip now")}</button>
-          {budget?.fits && paymentsOn && (
+          <ShareActions trip={trip} sharedToken={sharedToken} readOnly={readOnly} />
+          {!readOnly && (
+            <button className="btn btn-ghost btn-small" onClick={onRefreshAlerts}>{t("🌦 Re-check this trip now")}</button>
+          )}
+          {!readOnly && budget?.fits && paymentsOn && (
             <button className="btn btn-small" onClick={onCheckout}>
               {trip.plan?.booking ? t("View demo payment") : t("Demo payment (test mode)")}
             </button>
           )}
-          {budget?.fits && !paymentsOn && (
+          {!readOnly && budget?.fits && !paymentsOn && (
             <p className="hint nm">Add your Razorpay test keys to backend/.env to switch on checkout.</p>
           )}
           <p className="hint nm copied" role="status">{copied}</p>
         </div>
-      </aside>
+      </aside>}
     </div>
   );
 }

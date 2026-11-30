@@ -125,8 +125,18 @@ export function timeDay(day, stay) {
   // the same factor and speed the backend used. City hops stay at 20 km/h.
   const legHours = (km) =>
     trip ? (km > 3 ? (km * (trip.factor || 1.35)) / (trip.speed_kmh || 30) : (km * 1.3) / 15) : km / GROUND_SPEED_KMH;
+  // v32: the backend measured real road times (Geoapify). Use one only while
+  // the stop before it is still the one it was measured from - after a drag
+  // or a move, fall back to the distance estimate above.
+  const travelFor = (stop, i) => {
+    const from = i === 0 ? "__stay__" : stops[i - 1].name;
+    if (stop.drive_live && typeof stop.drive_min === "number" && stop.drive_from === from) {
+      return stop.drive_min / 60;
+    }
+    return legHours(stop.leg_km || 0);
+  };
   stops.forEach((stop, i) => {
-    const travel = legHours(stop.leg_km || 0);
+    const travel = travelFor(stop, i);
     const start = clock + travel;
     const end = start + (stop.visit_hours || 1.5);
     timed.push({ ...stop, start, end, startLabel: formatClock(start), endLabel: formatClock(end) });
@@ -144,7 +154,9 @@ export function timeDay(day, stay) {
   // The way back to the stay counts too.
   const last = stops[stops.length - 1];
   const backKm = last && hasGeo(stay) && hasGeo(last) ? haversineKm(last.lat, last.lon, stay.lat, stay.lon) : 0;
-  const backAt = stops.length ? clock + legHours(backKm) : null;
+  const liveBack = day.drive_source === "road route (Geoapify)" && last &&
+    typeof day.return_drive_min === "number" && day.return_drive_from === last.name;
+  const backAt = stops.length ? clock + (liveBack ? day.return_drive_min / 60 : legHours(backKm)) : null;
   const legsKm = stops.reduce((s, x) => s + (x.leg_km || 0), 0) + backKm;
   const roadKm = trip
     ? stops.reduce((s, x) => s + ((x.leg_km || 0) > 3 ? (x.leg_km || 0) * (trip.factor || 1.35) : (x.leg_km || 0) * 1.3), 0) +

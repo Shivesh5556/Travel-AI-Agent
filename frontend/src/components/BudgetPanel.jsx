@@ -9,12 +9,18 @@ import { useI18n, useTranslated } from "../i18n.jsx";
 */
 const PALETTE = ["#f5b800", "#0f6b57", "#c2410c", "#2b6cb0", "#8a5cc2", "#d6336c", "#6b7280"];
 
-export default function BudgetPanel({ budget }) {
+export default function BudgetPanel({ budget, tickets, season }) {
   const { money, approx } = useMoney();
   const { t } = useI18n();
   const basisNote = budget?.daily_basis?.note;
+  // v32: real entry tickets and the hotel season, both explained in words.
+  const ticketNote = tickets?.note;
+  const seasonNote = season && season.factor && season.factor !== 1
+    ? `Hotel prices are estimated for your dates: ${season.label} (x${season.factor}). Typical seasonal pattern, not a live quote.`
+    : "";
   const { tr } = useTranslated(
-    [...(budget?.lines || []).map((l) => l.label), ...(basisNote ? [basisNote] : [])]);
+    [...(budget?.lines || []).map((l) => l.label), ...(basisNote ? [basisNote] : []),
+     ...(ticketNote ? [ticketNote] : []), ...(seasonNote ? [seasonNote] : [])]);
   if (!budget) return null;
 
   const fits = budget.fits;
@@ -83,6 +89,32 @@ export default function BudgetPanel({ budget }) {
         </tbody>
       </table>
 
+      {tickets?.items?.length > 0 && (
+        <details className="alts tickets">
+          <summary>{t("Entry tickets: {x} for your group", { x: money(tickets.known_total_inr) })}</summary>
+          <ul className="stops">
+            {tickets.items.map((item) => (
+              <li key={`${item.day}-${item.name}`}>
+                <span className="order">{t("Day {n}", { n: item.day })}</span>
+                <span>
+                  {item.name}
+                  {item.note ? <span className="hint nm"> · {item.note}</span> : null}
+                </span>
+                <span className="kind num">
+                  {item.per_person_inr === 0
+                    ? t("free")
+                    : `${money(item.per_person_inr)} × ${item.people_paying} = ${money(item.total_inr)}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="hint nm">
+            {t("Indian adult rates from official or clearly sourced lists, checked {d}. Prices change: confirm at the gate or on the official site.", { d: tickets.checked })}
+          </p>
+        </details>
+      )}
+      {ticketNote && <p className="hint">{tr(ticketNote)}</p>}
+      {seasonNote && <p className="hint">{tr(seasonNote)}</p>}
       {basisNote && (
         <p className="hint" data-confidence={budget.daily_basis.confidence}>
           {tr(basisNote)}
@@ -90,7 +122,7 @@ export default function BudgetPanel({ budget }) {
       )}
       <p className="hint">{t("Prices and daily spending are estimates. Confirm current fares, fees and availability with providers before booking.")}</p>
       <p className="hint" style={{ marginTop: "12px" }}>
-        {tr(`That is ${money(budget.per_person_inr)} per person for the whole trip, or about ${money(budget.per_day_inr)} a day for everyone together. Daily spending assumed at the ${budget.style} level.`)}
+        {tr(`That is ${money(budget.per_person_inr)} per person for the whole trip, or about ${money(budget.per_day_inr)} a day for everyone together. ${budget.style === "mixed" ? "Daily spending level differs by city." : `Daily spending assumed at the ${budget.style} level.`}`)}
       </p>
     </div>
   );

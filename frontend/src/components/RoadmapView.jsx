@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import RouteMap from "./RouteMap.jsx";
+import { useMoney } from "../currency.jsx";
 import { ConfidenceChip, WhyLine } from "./Why.jsx";
 import { useI18n, useTranslated } from "../i18n.jsx";
 import { isStopClosedOn, mapsLinkForDay, orderFromHotel, timeAllDays, validateDay, validateMove } from "../lib/itinerary.js";
@@ -29,6 +30,7 @@ function niceDate(iso) {
 
 export default function RoadmapView({ days, from, to, transport, stay, tripId, onTimedDays }) {
   const { t } = useI18n();
+  const { money } = useMoney();
   // Day descriptions, stop blurbs and lunch notes are written per trip, so they
   // go through the translator. Place names stay as they are.
   const { tr } = useTranslated([
@@ -243,7 +245,12 @@ export default function RoadmapView({ days, from, to, transport, stay, tripId, o
                     </div>
                     <div className="tl-meta num">
                       {t("{h}h here", { h: stop.visit_hours })}
-                      {stop.leg_km ? ` · ${t("{n} km from previous", { n: stop.leg_km })}` : ""}
+                      {stop.drive_live && stop.drive_from === (i === 0 ? "__stay__" : day.stops[i - 1].name)
+                        ? ` · ${t("{m} min drive ({k} km by road)", { m: stop.drive_min, k: stop.road_km })}`
+                        : stop.leg_km ? ` · ${t("{n} km from previous", { n: stop.leg_km })}` : ""}
+                      {typeof stop.ticket_inr === "number"
+                        ? ` · ${stop.ticket_inr === 0 ? t("free entry") : t("entry {x} per person", { x: money(stop.ticket_inr) })}`
+                        : ""}
                       {` · ${t("until {t}", { t: stop.endLabel })}`}
                     </div>
                     {stop.blurb && <p className="tl-blurb">{tr(stop.blurb)}</p>}
