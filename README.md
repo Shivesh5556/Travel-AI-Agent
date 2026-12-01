@@ -109,6 +109,35 @@ session privacy, rate limits, idempotency and payment configuration. Frontend
 tests use Node's built-in test runner. GitHub Actions runs both suites and the
 frontend build when this folder is used as a repository.
 
+## LLM evals (v34)
+
+The app asks the language model to do five jobs. Each has a hand-labelled
+test set in `backend/evals/datasets/` and its own scores:
+
+| Job | Test set | Scores |
+|---|---|---|
+| Read a chat edit ("make day 2 relaxed") | 49 messages | precision / recall / F1, exact match |
+| Read trip notes ("we are vegetarian") | 31 notes | case accuracy, field accuracy, false alarms |
+| Read a Reel caption | 17 captions | city accuracy, place F1, invented-place rate |
+| Write the day-by-day text | 6 fixed plans, 18 days | pass rate, invented places, prices, weather, coverage, order |
+| Translate plan text to Hindi | 20 sentences | numbers / times / Rs / {placeholders} kept, right script |
+
+From the `backend` folder:
+
+```powershell
+python evals/run_llm_evals.py --mode rules     # no model: the fallback every user gets when Groq is down
+python evals/run_llm_evals.py --mode fake      # scripted model with planted mistakes: proves the guards work
+python evals/run_llm_evals.py --mode live --judge --out evals/reports/live.json   # the real model (needs GROQ_API_KEY)
+```
+
+Each score is shown as **raw** (what the model answered) and **shipped** (what
+the traveller sees after the app's guards). The checks in `llm_checks.py`
+are the same functions the app runs on every live answer. `--check-baseline`
+fails if a score drops below `evals/baseline.json`; GitHub Actions runs the
+rules and fake modes on every push (`.github/workflows/llm-evals.yml`), and the
+live mode by hand. Set `JUDGE_MODEL` to a different model from `GROQ_MODEL`
+for `--judge`, because a model tends to grade its own writing too kindly.
+
 ## Docker and deployment
 
 Create `backend/.env`, then run `docker compose up --build` from the root.

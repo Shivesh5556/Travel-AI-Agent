@@ -246,16 +246,20 @@ def _strip_fences(text: str) -> str:
 
 
 async def ask_json(system_prompt: str, user_prompt: str, temperature: float = 0.3,
-                   label: str = "llm_json", trip_id: str | None = None) -> dict:
+                   label: str = "llm_json", trip_id: str | None = None,
+                   model: str | None = None) -> dict:
     """
     Structured answer. We ask for JSON mode, but we still check the result and
     retry once, because an agent that crashes on one bad character is useless.
+
+    `model` is only used by the LLM evals' judge (config.JUDGE_MODEL), so the
+    model that grades the writing can differ from the one that wrote it.
     """
     system = system_prompt + "\n\nRespond with ONLY valid JSON. No markdown, no explanation."
 
     for attempt in range(2):
         data = await _post({
-            "model": ACTIVE_MODEL,
+            "model": model or ACTIVE_MODEL,
             "temperature": temperature,
             "response_format": {"type": "json_object"},
             "messages": [

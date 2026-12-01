@@ -44,6 +44,10 @@ GROQ_API_KEY = _get("GROQ_API_KEY")
 # models actually exist and picks the first one from this list that is live,
 # so this cannot silently break again.
 GROQ_MODEL = _get("GROQ_MODEL", "openai/gpt-oss-120b")
+# The model that GRADES itinerary prose in the LLM evals (--judge). Best set to
+# a different model from GROQ_MODEL: a model tends to rate its own writing
+# too kindly. Empty = use GROQ_MODEL and say so in the report.
+JUDGE_MODEL = _get("JUDGE_MODEL", "")
 
 # Tried in order if GROQ_MODEL is not available. All support tool calling.
 MODEL_PREFERENCES = [

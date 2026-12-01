@@ -7,7 +7,7 @@ import { useI18n } from "../i18n.jsx";
   pull out the city and the named places and fill in the planner, with each
   place as a "Must visit" note. You choose which places to keep.
 */
-export default function ReelImport({ onUse }) {
+export default function ReelImport({ onUse, embedded = false }) {
   const { t } = useI18n();
   const [url, setUrl] = useState("");
   const [text, setText] = useState("");
@@ -47,8 +47,13 @@ export default function ReelImport({ onUse }) {
   }
 
   return (
-    <div className="card reel-card">
-      <p className="eyebrow">{t("Saw a trip on Instagram?")}</p>
+    <div className={embedded ? "reel-embedded" : "card reel-card"}>
+      {!embedded && <p className="eyebrow">{t("Saw a trip on Instagram?")}</p>}
+      {embedded && (
+        <p className="hint nm">
+          {t("Paste the Reel link or its caption. We find the city and the places in it, you choose which to keep, and the form is filled in for you.")}
+        </p>
+      )}
       <form onSubmit={read} className="reel-form">
         <div className="edit-row">
           <input type="url" inputMode="url" value={url} placeholder="https://www.instagram.com/reel/…"

@@ -20,6 +20,7 @@ import hashlib
 import cache
 import config
 import llm
+import llm_checks
 
 LANGUAGES = {
     "hi": "Hindi (Devanagari script)",
@@ -136,6 +137,15 @@ async def translate_with_status(texts: list[str], lang: str = "hi") -> tuple[lis
         for idx, source in batch:
             text = translated.get(idx)
             if not text:
+                complete = False
+                continue
+            # v34: the prompt asks to keep numbers, times, Rs amounts and
+            # {placeholders} exactly. Check it did (llm_checks.py - the same
+            # check the LLM evals measure); if not, keep the English and do
+            # not cache the bad version.
+            problems = llm_checks.translation_problems(source, text, lang)
+            if problems:
+                print(f"[translate] kept English ({', '.join(problems)}): {source[:60]!r}")
                 complete = False
                 continue
             await cache.set(_key(lang, source), text, TRANSLATE_TTL)

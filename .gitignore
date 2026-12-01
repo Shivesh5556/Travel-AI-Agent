@@ -27,3 +27,6 @@ frontend/dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# LLM eval reports (re-created by evals/run_llm_evals.py --out)
+backend/evals/reports/

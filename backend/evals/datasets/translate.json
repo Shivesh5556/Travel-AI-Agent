@@ -1,0 +1,26 @@
+{
+  "about": "Plan text the app really sends for translation: with times, rupee amounts, distances and {placeholders} that must survive unchanged.",
+  "lang": "hi",
+  "cases": [
+    "Leave around 6 AM by train, arriving at 11:20 AM.",
+    "Head back by 5:30 PM for the 7:45 PM train home.",
+    "Entry tickets with known prices come to Rs 1,000 for your group.",
+    "Known entry tickets come to Rs 600 for your group - inside the Rs 2,400 activities allowance.",
+    "Day {n}: a lighter day with {count} stops.",
+    "{x} left over · {y} / person",
+    "Amer Fort is busiest after 11 AM; arrive by 8:30 AM.",
+    "The Taj Mahal is closed on Fridays.",
+    "This day is 7.5 hours long for 6 free hours.",
+    "Drive 42 km (about 1 h 20 min) to Solang Valley.",
+    "Carry cash: small shops near the ghats do not take cards.",
+    "Book the Ganga aarti boat by 5 PM; it costs about Rs 300 per person.",
+    "Your dates fall in the peak winter season: estimated hotel prices adjusted up (x1.2).",
+    "Skipping Jal Mahal would save Rs 400.",
+    "Check out and head to Jaipur. Leave around 6 AM by train.",
+    "The train takes 4h 03m and costs Rs 240 for 2.",
+    "Moved Albert Hall Museum to 'if you have time'.",
+    "Budget raised by Rs 5,000 to Rs 45,000.",
+    "Rain is likely on day 3 (70%), so it keeps the indoor sights.",
+    "Free entry · 1.5h here · 2.3 km from previous"
+  ]
+}

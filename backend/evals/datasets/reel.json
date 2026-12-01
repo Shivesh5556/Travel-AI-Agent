@@ -1,0 +1,212 @@
+{
+ "about": "Reel captions -> destination city and named places. Written in the style of real travel Reels (emojis, hashtags, Hinglish), labelled by hand. Places are matched forgivingly (same distinctive word or close spelling). 'city' may be a list of accepted spellings. 'holdout' cases were written before the v34 rule fixes and not used to tune them.",
+ "cases": [
+  {
+   "id": "r01",
+   "caption": "POV: 3 days in Jaipur 💗 Day 1 Amer Fort at sunrise, then Panna Meena ka Kund and Jal Mahal. Day 2 Hawa Mahal from Wind View Cafe, Nahargarh Fort sunset 🌅 #jaipur #rajasthan",
+   "city": "jaipur",
+   "places": [
+    "Amer Fort",
+    "Panna Meena ka Kund",
+    "Jal Mahal",
+    "Hawa Mahal",
+    "Wind View Cafe",
+    "Nahargarh Fort"
+   ],
+   "days": 3
+  },
+  {
+   "id": "r02",
+   "caption": "Kasol cafes you cannot miss ☕ Evergreen Cafe, Moon Dance Cafe, and the Chalal Trek along the Parvati river. 2D1N trip! #kasol #himachal",
+   "city": "kasol",
+   "places": [
+    "Evergreen Cafe",
+    "Moon Dance Cafe",
+    "Chalal Trek"
+   ],
+   "days": 2
+  },
+  {
+   "id": "r03",
+   "caption": "Goa ke hidden gems 🏖️ Butterfly Beach, Cola Beach aur Chapora Fort. Save this! #goa",
+   "city": "goa",
+   "places": [
+    "Butterfly Beach",
+    "Cola Beach",
+    "Chapora Fort"
+   ],
+   "days": null
+  },
+  {
+   "id": "r04",
+   "caption": "Rishikesh in 48 hours 🧘 Laxman Jhula at golden hour, Beatles Ashram murals, and the Ganga aarti at Triveni Ghat. #rishikesh",
+   "city": "rishikesh",
+   "places": [
+    "Laxman Jhula",
+    "Beatles Ashram",
+    "Triveni Ghat"
+   ],
+   "days": 2
+  },
+  {
+   "id": "r05",
+   "caption": "Udaipur = city of lakes 💙 Sunset at Ambrai Ghat, boat ride on Lake Pichola, City Palace museum and Bagore Ki Haveli dance show. #udaipur #travelindia",
+   "city": "udaipur",
+   "places": [
+    "Ambrai Ghat",
+    "Lake Pichola",
+    "City Palace",
+    "Bagore Ki Haveli"
+   ],
+   "days": null
+  },
+  {
+   "id": "r06",
+   "caption": "Manali itinerary 🏔️ Hadimba Temple, Old Manali cafes, Solang Valley paragliding and Jogini Falls hike. 4 days is perfect. #manali",
+   "city": "manali",
+   "places": [
+    "Hadimba Temple",
+    "Solang Valley",
+    "Jogini Falls"
+   ],
+   "days": 4
+  },
+  {
+   "id": "r07",
+   "caption": "Varanasi at dawn 🛶 Boat from Assi Ghat to Manikarnika Ghat, kachori at Kachori Gali, evening aarti at Dashashwamedh Ghat. #varanasi #kashi",
+   "city": "varanasi",
+   "places": [
+    "Assi Ghat",
+    "Manikarnika Ghat",
+    "Kachori Gali",
+    "Dashashwamedh Ghat"
+   ],
+   "days": null
+  },
+  {
+   "id": "r08",
+   "caption": "Darjeeling diaries ☁️ Tiger Hill sunrise, toy train ride, Happy Valley Tea Estate and Peace Pagoda. #darjeeling",
+   "city": "darjeeling",
+   "places": [
+    "Tiger Hill",
+    "Happy Valley Tea Estate",
+    "Peace Pagoda"
+   ],
+   "days": null
+  },
+  {
+   "id": "r09",
+   "caption": "Mumbai weekend 🌊 Marine Drive at night, Gateway of India, Bandra Fort sunset and vada pav at Ashok Vada Pav. #mumbai",
+   "city": "mumbai",
+   "places": [
+    "Marine Drive",
+    "Gateway of India",
+    "Bandra Fort",
+    "Ashok Vada Pav"
+   ],
+   "days": null
+  },
+  {
+   "id": "r10",
+   "caption": "Pondicherry vibes 🇫🇷 Promenade Beach, White Town walks, Paradise Beach by ferry and Auroville. 3 days well spent #pondicherry",
+   "city": [
+    "pondicherry",
+    "puducherry"
+   ],
+   "places": [
+    "Promenade Beach",
+    "White Town",
+    "Paradise Beach",
+    "Auroville"
+   ],
+   "days": 3
+  },
+  {
+   "id": "r11",
+   "caption": "Hampi in 2 days 🪨 Virupaksha Temple, Vittala Temple stone chariot, sunset from Hemakuta Hill. #hampi #karnataka",
+   "city": "hampi",
+   "places": [
+    "Virupaksha Temple",
+    "Vittala Temple",
+    "Hemakuta Hill"
+   ],
+   "days": 2
+  },
+  {
+   "id": "r12",
+   "caption": "Best biryani of my life omg 😭🔥 #foodie",
+   "city": null,
+   "places": [],
+   "days": null
+  },
+  {
+   "id": "r13",
+   "caption": "Leh Ladakh road trip 🏍️ Pangong Lake, Khardung La, Nubra Valley sand dunes, Thiksey Monastery. 6 days. #ladakh",
+   "city": [
+    "leh",
+    "ladakh"
+   ],
+   "places": [
+    "Pangong Lake",
+    "Khardung La",
+    "Nubra Valley",
+    "Thiksey Monastery"
+   ],
+   "days": 6
+  },
+  {
+   "id": "r14",
+   "caption": "Agra beyond the Taj ✨ Mehtab Bagh for the Taj at sunset, Agra Fort, Itimad-ud-Daulah (baby Taj) #agra",
+   "city": "agra",
+   "places": [
+    "Mehtab Bagh",
+    "Agra Fort",
+    "Itimad-ud-Daulah"
+   ],
+   "days": null
+  },
+  {
+   "id": "x01",
+   "split": "holdout",
+   "caption": "Kolkata in 2 days 💛 Victoria Memorial, Howrah Bridge at night, Kumartuli idol makers and Park Street food #kolkata",
+   "city": "kolkata",
+   "places": [
+    "Victoria Memorial",
+    "Howrah Bridge",
+    "Kumartuli",
+    "Park Street"
+   ],
+   "days": 2
+  },
+  {
+   "id": "x02",
+   "split": "holdout",
+   "caption": "Amritsar 24 hrs 🙏 Golden Temple langar, Wagah Border ceremony, Jallianwala Bagh and Kesar Da Dhaba #amritsar",
+   "city": "amritsar",
+   "places": [
+    "Golden Temple",
+    "Wagah Border",
+    "Jallianwala Bagh",
+    "Kesar Da Dhaba"
+   ],
+   "days": null
+  },
+  {
+   "id": "x03",
+   "split": "holdout",
+   "caption": "Coorg coffee escape ☕ Abbey Falls, Raja's Seat sunset, Dubare Elephant Camp and Namdroling Monastery #coorg",
+   "city": [
+    "coorg",
+    "madikeri",
+    "kodagu"
+   ],
+   "places": [
+    "Abbey Falls",
+    "Raja's Seat",
+    "Dubare Elephant Camp",
+    "Namdroling Monastery"
+   ],
+   "days": null
+  }
+ ]
+}
