@@ -26,12 +26,31 @@ function SourceTag({ item }) {
   const { t } = useI18n();
   if (!item) return null;
   if (item.is_price_band) return <span className="tag warn">{t("typical rate, not a listing")}</span>;
+  // Duffel's TEST mode makes its fares up (a pretend airline), so they must
+  // never look like a bookable price to a traveller.
+  const source = String(item.source || "").toLowerCase();
+  if (item.price_is_sample || source.includes("sandbox") || source.includes("test mode")) {
+    return <span className="tag warn">{t("sample fare, not a real price")}</span>;
+  }
+  // v35: a fare is one way; its return half is always an estimate. So a live
+  // outbound fare is labelled as such rather than the whole card as estimated.
+  if (item.outbound_price_is_estimate === false) return <span className="tag real">{t("live one-way fare")}</span>;
+  if (item.live_rate) return <span className="tag real">{t("live rate for your dates")}</span>;
   const estimated = item.price_is_estimate;
-  // Duffel's sandbox returns test inventory (a test airline, GBP prices), so
-  // it must never look like a bookable fare to a traveller.
-  const sandbox = String(item.source || "").toLowerCase().includes("sandbox");
-  if (sandbox) return <span className="tag warn">{t("demo fare (test data)")}</span>;
   return <span className={`tag ${estimated ? "" : "real"}`}>{estimated ? t("estimated price") : t("live fare")}</span>;
+}
+
+// v35: where to check and book for real. We never sell tickets ourselves.
+export function BookLink({ item }) {
+  const { t } = useI18n();
+  if (!item?.book_url || !/^https:\/\//.test(item.book_url)) return null;
+  return (
+    <p className="nm">
+      <a className="book-link" href={item.book_url} target="_blank" rel="noopener noreferrer">
+        {t(item.book_label || "Check and book")} ↗
+      </a>
+    </p>
+  );
 }
 
 // True if any part of the plan fell back to the built-in sample data.
@@ -259,7 +278,9 @@ export default function PlanView({ trip, paymentsOn, onCheckout, onRefreshAlerts
                     </p>
                   )}
                   {transport.return_fare_note && <p className="hint nm">{tr(transport.return_fare_note)}</p>}
+                  {transport.price_insight && <p className="hint nm">{tr(transport.price_insight)}</p>}
                   <p className="hint nm">{t("Source:")} {transport.source}</p>
+                  <BookLink item={transport} />
                 </div>
               </div>
             )}
@@ -280,6 +301,7 @@ export default function PlanView({ trip, paymentsOn, onCheckout, onRefreshAlerts
                     <p className="price-line"><strong className="num">{money(stay.price_per_night_inr)}</strong> {t("a night")}</p>
                   )}
                   <p className="hint nm">{t("Source:")} {stay.source}</p>
+                  <BookLink item={stay} />
                   <WhyLine why={stay.why} tr={tr} />
                   {plan.stay_ceiling_per_night_inr > 0 && (
                     <p className="hint nm">{t("Your budget leaves up to {n} a night for a stay", { n: money(plan.stay_ceiling_per_night_inr) })}</p>
@@ -300,6 +322,9 @@ export default function PlanView({ trip, paymentsOn, onCheckout, onRefreshAlerts
                     <span className="order">{option.mode}</span>
                     <span>{option.carrier}</span>
                     <span className="kind num">{option.duration} · {money(option.return_total_inr ?? option.total_inr * 2)} {option.one_way_leg ? t("one way") : t("return")}</span>
+                    {option.book_url && /^https:\/\//.test(option.book_url) && (
+                      <a className="book-link" href={option.book_url} target="_blank" rel="noopener noreferrer">{t("check")} ↗</a>
+                    )}
                   </li>
                 ))}
               </ul>

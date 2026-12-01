@@ -24,7 +24,8 @@ Copy-Item backend\.env.example backend\.env
 ```
 
 Edit `backend/.env`: set `STRICT_MODE=false` for a first demo, or retain
-`STRICT_MODE=true` and supply your own Groq, Duffel and Geoapify keys.
+`STRICT_MODE=true` and supply your own Groq and Geoapify keys plus a flight
+source: SerpApi (live fares, recommended) or Duffel (test mode = sample fares).
 Set `NOMINATIM_CONTACT` to your contact email. Keep payment keys blank unless
 using Razorpay test checkout. Internet is required to install dependencies and
 access public travel-data services; demo mode is not a complete offline database.
@@ -56,11 +57,11 @@ On macOS/Linux use `python3.12 -m venv .venv`, `.venv/bin/python` instead of
 | Component | What the app knows |
 | --- | --- |
 | City | Exact selected Indian location, retained throughout planning |
-| Flight | Duffel outbound offer when available; test-token inventory is demo data |
+| Flight | Live Google Flights fare via SerpApi when `SERPAPI_API_KEY` is set (with Google's low/typical/high note); otherwise Duffel (a test token gives sample fares, labelled as such) or a distance estimate. Each has a link to check and book |
 | Return journey | Twice the outbound fare, explicitly estimated; return availability is not searched |
-| Train / bus | Distance-based fare and duration estimates, not confirmed seats or timetables |
+| Train / bus | Distance-based fare and duration estimates, not confirmed seats or timetables, with links to IRCTC / redBus to check and book (India has no free legal train or bus fare API) |
 | Ground connection | Island and railhead checks remove known impossible modes; remaining services are unverified |
-| Hotel | Named properties when found; rates and availability are estimated |
+| Hotel | Named properties when found; live nightly rates for your dates from Google Hotels via SerpApi when the key is set, otherwise estimated |
 | Weather | Available forecast dates, then historical/seasonal data outside the forecast horizon |
 | Place opening information | Public/curated information where available; missing hours are not an access guarantee |
 | Display currency | Indicative fixed exchange rates |
@@ -108,6 +109,9 @@ for solver feasibility, scheduling constraints, location identity, weather,
 session privacy, rate limits, idempotency and payment configuration. Frontend
 tests use Node's built-in test runner. GitHub Actions runs both suites and the
 frontend build when this folder is used as a repository.
+
+See `docs/free_travel_apis.md` for which travel price APIs are still free in
+late 2026 and why the others were not used.
 
 ## LLM evals (v34)
 

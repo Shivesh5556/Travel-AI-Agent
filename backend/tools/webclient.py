@@ -60,6 +60,8 @@ _HINTS = {
                    "Skipping Foursquare for now."),
     "geoapify": "Geoapify rejected the key - check GEOAPIFY_API_KEY. Skipping it for now.",
     "ticketmaster": "Ticketmaster rejected the key - check TICKETMASTER_API_KEY. Skipping it.",
+    "serpapi": ("SerpApi rejected the key or the month's searches are used up - check "
+                "SERPAPI_API_KEY at serpapi.com/manage-api-key. Using estimates for now."),
 }
 
 
