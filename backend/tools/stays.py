@@ -8,12 +8,18 @@ Honest explanation, because this matters in a viva:
   same key the attractions search already uses) and OpenStreetMap. Both give
   real names, real coordinates and a real street address.
 
-  The PRICES are estimated. There is no free API in 2026 that gives real
-  Indian hotel rates - Booking.com and Expedia both need a partner contract.
-  So we estimate the price with a plain, readable formula based on the type
-  of property, the star rating in the OSM tags, and how expensive the city
-  is. Every price we return is tagged price_is_estimate=True and the UI
-  shows a warning next to it.
+  The PRICES: since v35, if SERPAPI_API_KEY is set, live nightly rates for
+  your dates come from Google Hotels (through SerpApi, free plan 250
+  searches a month - see add_live_rates). Hotels Google prices are matched to
+  the ones we found, and well-priced ones we had not found are added. They
+  are tagged price_is_estimate=False and live_rate=True.
+
+  Everything else is estimated with a plain, readable formula based on the
+  type of property, the star rating in the OSM tags, and how expensive the
+  city is. Booking.com and Expedia need a partner contract, and Hotellook
+  closed in 2025, so there is no other free source of Indian hotel rates.
+  Estimated prices are tagged price_is_estimate=True and the UI shows a
+  warning next to them.
 
 That is a much better answer than "an LLM guessed a number and we hid it".
 """
@@ -24,7 +30,7 @@ import re
 
 import config
 import recommend
-from tools import city_prices, webclient
+from tools import city_prices, serpapi, webclient
 from tools.geo import haversine_km
 
 # How much a night roughly costs by property type, in rupees.
@@ -341,9 +347,84 @@ def price_for_group(stays: list[dict], adults: int, children: int = 0) -> list[d
         nights = max(1, int(round(item.get("total_inr", per_unit) / per_unit))) if per_unit else 1
         item["total_inr"] = per_unit * units * nights
         plural = unit + ("s" if units > 1 else "")
-        item["price_basis_note"] = f"{units} {plural} x Rs {per_unit:,} a night (estimated)"
+        kind_of_price = "estimated" if item.get("price_is_estimate", True) else "live rate"
+        item["price_basis_note"] = f"{units} {plural} x Rs {per_unit:,} a night ({kind_of_price})"
+        if not item.get("book_url") and not item.get("is_price_band"):
+            item["book_url"] = item.get("website") or serpapi.maps_link(item["name"], item.get("area", ""))
+            item["book_label"] = "Hotel website" if item.get("website") else "Find it on Google Maps"
         out.append(item)
     return out
+
+
+# A Google Hotels name and one of ours are the same hotel when the cleaned
+# names agree (or one contains the other) and they are within this distance.
+SAME_HOTEL_KM = 1.0
+MAX_ADDED_FROM_GOOGLE = 6
+
+
+def _same_hotel(ours: dict, theirs: dict) -> bool:
+    a, b = _norm(ours.get("name", "")), _norm(theirs.get("name", ""))
+    if not a or not b:
+        return False
+    names = a == b or (min(len(a), len(b)) >= 6 and (a in b or b in a))
+    return names and haversine_km(ours["lat"], ours["lon"], theirs["lat"], theirs["lon"]) < SAME_HOTEL_KM
+
+
+async def add_live_rates(stay_list: list[dict], city: str, lat: float, lon: float,
+                         start_date, end_date, adults: int = 2,
+                         travel_style: str = "balanced") -> dict:
+    """
+    v35: replace estimated prices with LIVE rates for the trip's dates where
+    Google Hotels (via SerpApi) has them, and add up to six priced hotels we
+    had not found. One search per city and dates, cached. Changes stay_list
+    in place (re-ranked) and returns {"matched", "added", "source"} for the log.
+    Does nothing (and spends nothing) without SERPAPI_API_KEY.
+    """
+    if not serpapi.enabled() or not start_date or not end_date or end_date <= start_date:
+        return {"matched": 0, "added": 0, "source": ""}
+    live = await serpapi.search_hotels(city, lat, lon, start_date.isoformat(),
+                                       end_date.isoformat(), adults)
+    if not live:
+        return {"matched": 0, "added": 0, "source": ""}
+    nights = max(1, (end_date - start_date).days)
+    matched = added = 0
+    used = set()
+    for stay in stay_list:
+        if stay.get("is_price_band"):
+            continue
+        hit = next((i for i, g in enumerate(live) if i not in used and _same_hotel(stay, g)), None)
+        if hit is None:
+            continue
+        used.add(hit)
+        g = live[hit]
+        stay.pop("season_factor", None)
+        stay.pop("season_note", None)
+        stay.update({
+            "price_per_night_inr": g["price_per_night_inr"],
+            "total_inr": g["price_per_night_inr"] * nights,
+            "price_is_estimate": False,
+            "live_rate": True,
+            "source_count": stay.get("source_count", 1) + 1,
+            "source": stay.get("source", "").split(" (")[0] + " + " + g["source"],
+            "book_url": g["book_url"],
+            "book_label": g["book_label"],
+        })
+        matched += 1
+    real = [st for st in stay_list if not st.get("is_price_band")]
+    for i, g in enumerate(live):
+        if i in used or added >= MAX_ADDED_FROM_GOOGLE or not open_to_tourists(g):
+            continue
+        if any(_same_hotel(st, g) for st in real):
+            continue
+        stay_list.append({**g, "total_inr": g["price_per_night_inr"] * nights})
+        added += 1
+    if matched or added:
+        # Typical-rate bands are only a stand-in for missing listings; once
+        # real priced hotels exist they would just crowd the list.
+        if any(not st.get("is_price_band") for st in stay_list):
+            stay_list[:] = [st for st in stay_list if not st.get("is_price_band")]
+        stay_list[:] = recommend.rank_stays(stay_list, None, travel_style, (lat, lon))
+    return {"matched": matched, "added": added, "source": "Google Hotels via SerpApi"}
 
 
 async def find_stays(lat: float, lon: float, city: str, nights: int,

@@ -24,6 +24,9 @@ services:
         sync: false
       - key: DUFFEL_API_KEY
         sync: false
+      # v35, optional: live flight fares + hotel rates (250 free searches/month)
+      - key: SERPAPI_API_KEY
+        sync: false
       - key: GEOAPIFY_API_KEY
         sync: false
       - key: NOMINATIM_CONTACT

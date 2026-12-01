@@ -66,6 +66,23 @@ LLM_ENABLED = bool(GROQ_API_KEY)
 # Duffel's sandbox instead. Sign up -> get a key starting with duffel_test_
 DUFFEL_API_KEY = _get("DUFFEL_API_KEY")
 DUFFEL_ENABLED = bool(DUFFEL_API_KEY)
+# v35: Duffel's TEST mode (duffel_test_ keys) makes up its schedules and
+# prices (a pretend airline, "Duffel Airways"). We label those fares as
+# samples, never as real prices.
+DUFFEL_IS_TEST = DUFFEL_API_KEY.startswith("duffel_test_")
+
+
+# ---------- Live flight fares + hotel rates (SerpApi) ----------
+# Optional. Google Flights and Google Hotels prices through SerpApi.
+# Free plan: 250 searches a month, renewing monthly (serpapi.com/pricing).
+# Without a key the app uses its estimates, exactly as before.
+SERPAPI_API_KEY = _get("SERPAPI_API_KEY")
+SERPAPI_ENABLED = bool(SERPAPI_API_KEY)
+# How long one answer is reused (same route/city and dates). 30 min keeps
+# re-plans and chat edits free without showing stale prices.
+SERPAPI_CACHE_SECONDS = max(60, int(_get("SERPAPI_CACHE_SECONDS", "1800")))
+# Stop searching when this many searches are left in the month.
+SERPAPI_RESERVE = max(0, int(_get("SERPAPI_RESERVE", "5")))
 
 
 # ---------- Places, food & events upgrades ----------
@@ -139,12 +156,15 @@ def missing_required_keys() -> list[dict]:
             "where": "https://console.groq.com/keys",
             "cost": "Free tier, no card needed.",
         })
-    if not DUFFEL_ENABLED:
+    if not DUFFEL_ENABLED and not SERPAPI_ENABLED:
+        # v35: either source of flights will do. SerpApi gives LIVE fares;
+        # Duffel's free test mode gives sample fares (labelled as such).
         missing.append({
-            "key": "DUFFEL_API_KEY",
-            "what": "Real flight fares. Without it there are no genuine air prices.",
-            "where": "https://app.duffel.com/join",
-            "cost": "Free sandbox, key starts with duffel_test_",
+            "key": "SERPAPI_API_KEY",
+            "what": "Live flight fares and hotel rates from Google Flights / Google Hotels. "
+                    "(Or set DUFFEL_API_KEY instead - its free test mode only has sample fares.)",
+            "where": "https://serpapi.com/users/sign_up",
+            "cost": "Free plan: 250 searches a month.",
         })
     if not GEOAPIFY_ENABLED:
         missing.append({

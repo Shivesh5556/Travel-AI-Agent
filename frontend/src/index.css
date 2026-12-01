@@ -790,3 +790,12 @@ a.btn { text-decoration: none; text-align: center; }
   border: 1px solid var(--line); border-radius: 10px; background: #fff;
 }
 .reel-form input:focus, .reel-form textarea:focus { outline: 2px solid var(--asphalt); outline-offset: 1px; }
+
+/* ---------- v35: links to check and book on the official site ---------- */
+.book-link {
+  display: inline-block; margin-top: 4px; font-size: 14px; font-weight: 600;
+  color: var(--ink); text-decoration: underline; text-underline-offset: 3px;
+}
+.book-link:hover { opacity: 0.75; }
+.stops li .book-link { margin: 0 0 0 auto; font-size: 13px; }
+@media print { .book-link { display: none; } }

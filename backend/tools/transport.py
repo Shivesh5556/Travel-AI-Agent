@@ -1,29 +1,60 @@
 """
 Getting there: flights, trains and buses.
 
-FLIGHTS
-    Real data from Duffel's sandbox if you put DUFFEL_API_KEY in .env.
-    (We use Duffel because Amadeus shut its free self-service portal down on
-    17 July 2026, so every tutorial you find online is now out of date.)
-    Duffel's sandbox returns real API responses with test inventory, which is
-    the same integration you would ship to production.
-
-    Without a key we fall back to a distance-based fare model. It is an
-    estimate and we say so on every single result.
+FLIGHTS (v35 order, best source first)
+    1. Google Flights through SerpApi, if SERPAPI_API_KEY is set: LIVE fares
+       (free plan: 250 searches a month, cached so re-plans cost nothing).
+    2. Duffel, if DUFFEL_API_KEY is set. Careful: a duffel_test_ key is
+       Duffel's TEST mode, which makes up its schedules and prices (a pretend
+       airline, "Duffel Airways"). Those fares are labelled "sample fare, not
+       a real price" and counted as estimates. A live Duffel key (after
+       Duffel's business checks) gives real fares.
+    3. Otherwise a distance-based fare model, labelled as an estimate.
+    (Amadeus shut its free portal on 17 July 2026; Skyscanner and Kiwi only
+    take large partners. See docs/free_travel_apis.md.)
 
 TRAINS AND BUSES
-    India has no free, legal, reliable train API. IRCTC does not publish one.
-    So these are honest estimates from distance and standard per-km fares.
-    They exist because the budget solver needs a cheaper option to switch to
-    when flights blow the budget - that swap is the most interesting thing
-    this project does.
+    India has no free, legal train or bus fare API. IRCTC charges lakhs of
+    rupees for access, and booking tickets for other people without an IRCTC
+    licence is a criminal offence (Railways Act s.143). redBus/AbhiBus only
+    work with registered businesses. So these stay honest estimates from
+    distance and standard per-km fares, each with a link to check and book on
+    the official site (IRCTC, redBus). They exist because the budget solver
+    needs a cheaper option to switch to when flights blow the budget.
 """
+
+import hashlib
+import json
+import re
+from urllib.parse import quote_plus
 
 import httpx
 
+import cache
 import config
 import metrics
-from tools import geo
+from tools import geo, serpapi
+
+IRCTC_URL = "https://www.irctc.co.in/nget/train-search"
+
+
+def _slug(city: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", city.split(",")[0].strip().lower()).strip("-")
+
+
+def booking_link(mode: str, origin_city: str, destination_city: str, depart_date: str = "") -> dict:
+    """
+    v35: where the traveller can check and book this for real. We never sell
+    tickets ourselves - we only send people to the official site.
+    """
+    if mode == "train":
+        return {"book_url": IRCTC_URL, "book_label": "Check trains and book on IRCTC"}
+    if mode == "bus":
+        return {"book_url": f"https://www.redbus.in/bus-tickets/{_slug(origin_city)}-to-{_slug(destination_city)}",
+                "book_label": "Check buses and book on redBus"}
+    return {"book_url": serpapi.flights_link(origin_city.split(",")[0].strip(),
+                                             destination_city.split(",")[0].strip(), depart_date),
+            "book_label": "Check flights on Google Flights"}
 
 DUFFEL_URL = "https://api.duffel.com/air/offer_requests"
 
@@ -96,6 +127,13 @@ async def search_flights(origin_city: str, destination_city: str, depart_date: s
         # Being useful sometimes means saying "do not do this".
         return []
 
+    # v35: live Google Flights fares first, when a SerpApi key is set.
+    if serpapi.enabled():
+        live = await serpapi.search_flights(origin.get("iata", ""), destination.get("iata", ""),
+                                            depart_date, passengers)
+        if live:
+            return live
+
     if config.DUFFEL_ENABLED:
         offers = await _duffel_search(origin["iata"], destination["iata"], depart_date, passengers)
         if offers:
@@ -114,7 +152,8 @@ async def search_flights(origin_city: str, destination_city: str, depart_date: s
     if config.STRICT_MODE:
         return []
 
-    return _estimate_flights(origin, destination, distance, passengers)
+    return [{**o, **booking_link("flight", origin_city, destination_city, depart_date)}
+            for o in _estimate_flights(origin, destination, distance, passengers)]
 
 
 async def _duffel_search(origin_iata: str, destination_iata: str, depart_date: str,
@@ -137,6 +176,16 @@ async def _duffel_search(origin_iata: str, destination_iata: str, depart_date: s
             "cabin_class": "economy",
         }
     }
+
+    # v35: the same search is cached for SERPAPI_CACHE_SECONDS. A live Duffel
+    # account is charged for searches far above its bookings (1,500 searches
+    # per booking are free), and re-planning the same trip should not search
+    # again anyway.
+    cache_key = "duffel:" + hashlib.sha256(json.dumps(
+        [origin_iata, destination_iata, depart_date, passengers]).encode()).hexdigest()[:24]
+    cached = await cache.get(cache_key)
+    if cached is not None:
+        return cached
 
     try:
         with metrics.Timer("duffel_flight_search"):
@@ -184,12 +233,23 @@ async def _duffel_search(origin_iata: str, destination_iata: str, depart_date: s
             "currency": "INR",
             "original_amount": raw_amount,
             "original_currency": currency,
-            "price_is_estimate": False,
-            "source": (f"duffel sandbox (real API, test inventory - "
-                       f"{currency} {raw_amount:,.0f} converted at {rate}/INR)"),
+            # v35: a duffel_test_ key is TEST MODE: Duffel makes these
+            # prices up. They are samples, so they count as estimates.
+            "price_is_estimate": config.DUFFEL_IS_TEST,
+            "price_is_sample": config.DUFFEL_IS_TEST,
+            **({"source": (f"Duffel test mode - sample fare, not a real price "
+                           f"({currency} {raw_amount:,.0f} converted at {rate}/INR)")}
+               if config.DUFFEL_IS_TEST else
+               {"source": (f"Duffel live fare ({currency} {raw_amount:,.0f} "
+                           f"converted at {rate}/INR)")}),
+            "book_url": serpapi.flights_link(origin_iata, destination_iata, depart_date),
+            "book_label": "Check real fares on Google Flights" if config.DUFFEL_IS_TEST
+                          else "Check flights on Google Flights",
         })
 
     offers.sort(key=lambda o: o["total_inr"])
+    if offers:
+        await cache.set(cache_key, offers, config.SERPAPI_CACHE_SECONDS)
     return offers
 
 
@@ -223,7 +283,7 @@ def _estimate_flights(origin: dict, destination: dict, distance: float, passenge
             "total_inr": per_person * passengers,
             "currency": "INR",
             "price_is_estimate": True,
-            "source": f"estimated from {int(distance)}km (add DUFFEL_API_KEY for real fares)",
+            "source": f"estimated from {int(distance)}km (add SERPAPI_API_KEY for live fares)",
         })
 
     options.sort(key=lambda o: o["total_inr"])
@@ -278,6 +338,7 @@ async def search_ground_transport(origin_city: str, destination_city: str,
             "availability_is_verified": False,
             "source": (f"estimated from {int(road_distance)}km road/rail distance; "
                        "route, connections and availability must be checked before travel"),
+            **booking_link(mode, origin_city, destination_city),
         })
 
     options.sort(key=lambda o: o["total_inr"])

@@ -188,6 +188,19 @@ async def _plan_trip(trip_id: str, req: TripRequest) -> dict:
 
     await _fill_gaps(trip_id, req, context)
 
+    # v35: live hotel rates for these dates (Google Hotels via SerpApi), when
+    # a key is set. Runs before the season step, which only moves estimates.
+    destination = context.get("destination") or {}
+    if context.get("stay_options") and destination.get("lat") is not None:
+        live = await stays.add_live_rates(
+            context["stay_options"], req.destination_city, destination["lat"], destination["lon"],
+            req.start_date, req.end_date, req.num_adults, getattr(req, "travel_style", "balanced"))
+        if live["matched"] or live["added"]:
+            await events.emit(trip_id, "live_rates",
+                              f"Live hotel rates for your dates from {live['source']}: "
+                              f"{live['matched']} of our hotels priced, {live['added']} more added",
+                              kind="tool", data=live)
+
     # v32: estimated hotel prices follow the tourist calendar (Goa at New
     # Year, hill stations in May-June, Diwali week everywhere).
     season = stays.apply_season(context.get("stay_options", []), req.destination_city,

@@ -28,6 +28,7 @@ export default function StayPicks({ plan, money, tr }) {
               <p className="hint nm">
                 {t(s.kind)} · {s.stars}★ · {money(s.group_price_per_night_inr || s.price_per_night_inr)} {t("a night")}{s.rooms > 1 ? ` (${s.rooms} ${s.room_unit}s)` : ""} · {delta(s.delta_total_inr)} {t("for the stay")}
               </p>
+              {s.live_rate && <p className="hint nm">{t("live rate for your dates")}</p>}
               <WhyLine why={s.why} tr={tr} />
             </li>
           ))}
