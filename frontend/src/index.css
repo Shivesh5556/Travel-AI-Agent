@@ -776,12 +776,7 @@ a.btn { text-decoration: none; text-align: center; }
 .reel-found { display: grid; gap: var(--s2); margin-top: var(--s3); }
 .reel-found .btn { justify-self: start; }
 
-/* ---------- v34: home layout (two columns again), demo strip, Reel mode ---------- */
-.demo-strip {
-  background: #0b0f14; color: #e9e4d8; text-align: center;
-  font-family: var(--mono); font-size: 13px; letter-spacing: 0.06em;
-  padding: 9px var(--s4);
-}
+/* ---------- v34: home layout (two columns again), Reel mode ---------- */
 .entry-switch {
   display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); align-items: center; justify-content: center;
   margin-top: var(--s4); padding-top: var(--s4); border-top: 1px dashed var(--line);
@@ -789,7 +784,7 @@ a.btn { text-decoration: none; text-align: center; }
 }
 .reel-embedded { display: grid; gap: var(--s3); }
 .reel-embedded .reel-form { margin-top: 0; }
-@media print { .demo-strip, .entry-switch { display: none; } }
+@media print { .entry-switch { display: none; } }
 .reel-form input, .reel-form textarea {
   width: 100%; padding: 11px 13px; font: inherit; font-size: 15px; color: var(--ink);
   border: 1px solid var(--line); border-radius: 10px; background: #fff;
