@@ -73,6 +73,16 @@ def _money(amount: str, suffix: str | None) -> int:
 
 MONEY = r"(?:rs\.?|₹|inr)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|l|lakhs?|lac)?\b"
 NUMBER = r"(\d+|a|an|one|two|three|four|five|six|seven|eight|nine|ten)"
+ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6,
+            "seventh": 7, "1st": 1, "2nd": 2, "3rd": 3, "4th": 4, "5th": 5, "6th": 6, "7th": 7}
+_ORD = r"(first|second|third|fourth|fifth|sixth|seventh|1st|2nd|3rd|4th|5th|6th|7th)"
+# v34 (found by the LLM evals): ways people say a day is TOO MUCH.
+HEAVY_DAY = (r"exhaust\w*|tiring|tired|draining|overloaded|intense|"
+             r"too (?:much|long|full|packed|hectic|rushed|many)")
+# v34: "I'd rather not see X", "not keen on X" = leave that stop out.
+NOT_WANTED = (r"remove|skip|drop|cancel|don'?t (?:want to )?(?:go to|visit|see)|"
+              r"(?:i'?d |we'?d |would )?rather (?:not (?:see|visit|go to|do)|skip)|"
+              r"not (?:keen on|interested in|a fan of|bothered about)")
 
 
 # ---------------------------------------------------------------------------
@@ -95,14 +105,33 @@ def parse_rules(message: str, plan: dict | None = None) -> list[dict]:
             ops.append({"op": "change_budget", "value": -_money(m.group(1), m.group(2))})
         else:
             m = re.search(rf"\bbudget\b[^.\d]{{0,25}}{MONEY}", low) or \
-                re.search(rf"{MONEY}\s+budget\b", low)
-            if m:
+                re.search(rf"{MONEY}\s+budget\b", low) or \
+                re.search(rf"\b(?:spend|afford|total of|max(?:imum)?(?: of)?|up to|under|within|"
+                          rf"no more than|at most)\s+(?:only\s+|about\s+|around\s+)?{MONEY}", low) or \
+                re.search(rf"{MONEY}\s+(?:in\s+)?(?:total|overall|all in|max)\b", low)
+            # v34: "We can only spend 30,000", "say 50 thousand total". A
+            # number under Rs 1,000 here is not a trip budget, so it is ignored.
+            if m and _money(m.group(1), m.group(2)) >= 1000:
                 ops.append({"op": "set_budget", "value": _money(m.group(1), m.group(2))})
 
     # --- trip length ---
-    m = re.search(rf"\b(?:add|one more|extend(?: (?:it|the trip))? by)\s+{NUMBER}?\s*(?:more\s+|extra\s+)?days?\b", low)
+    # v34: people count NIGHTS as often as days ("4 nights" = a 5-day trip),
+    # and say "one day shorter" / "two more nights". Found by the LLM evals.
+    m = re.search(rf"\b(?:add|one more|extend(?: (?:it|the trip))? by)\s+{NUMBER}?\s*(?:more\s+|extra\s+)?(?:days?|nights?)\b", low) or \
+        re.search(rf"\b{NUMBER}\s+(?:more|extra)\s+(?:days?|nights?)\b", low) or \
+        re.search(rf"\b(?:one more|another)\s+()(?:day|night)\b", low)
+    longer = re.search(rf"\b{NUMBER}\s+(?:days?|nights?)\s+(?:longer|more)\b", low)
+    shorter = re.search(rf"\b{NUMBER}\s+(?:days?|nights?)\s+(?:shorter|less|fewer)\b|"
+                        rf"\bshorten(?: (?:it|the trip))? by\s+{NUMBER}\s+(?:days?|nights?)\b", low)
+    nights = re.search(rf"\b(?:to|for|make it|do|change (?:it )?to|only|just)\s+{NUMBER}\s+nights?\b", low)
     if m:
         ops.append({"op": "change_days", "value": _num(m.group(1)) or 1})
+    elif longer:
+        ops.append({"op": "change_days", "value": _num(longer.group(1)) or 1})
+    elif shorter:
+        ops.append({"op": "change_days", "value": -(_num(shorter.group(1) or shorter.group(2)) or 1)})
+    elif nights and _num(nights.group(1)):
+        ops.append({"op": "set_days", "value": _num(nights.group(1)) + 1})
     else:
         m = re.search(rf"\b(?:remove|cut|drop|reduce by|shorten(?: it)?(?: by)?)\s+{NUMBER}\s+days?\b", low)
         if m:
@@ -114,19 +143,25 @@ def parse_rules(message: str, plan: dict | None = None) -> list[dict]:
 
     # --- travellers ---
     m = re.search(rf"\b(?:we are|we're|for|now|make it)\s+{NUMBER}\s+(?:people|persons|travell?ers|adults|of us)\b", low) or \
-        re.search(rf"\b{NUMBER}\s+(?:people|persons|travell?ers)\s+(?:now|instead)\b", low)
+        re.search(rf"\b{NUMBER}\s+(?:people|persons|travell?ers)\s+(?:now|instead)\b", low) or \
+        re.search(rf"\b(?:so|now|total|be|makes?)\s+{NUMBER}\s+of\s+us\b", low)
     if m and _num(m.group(1)):
         ops.append({"op": "set_travelers", "value": _num(m.group(1))})
 
     # --- swap days ---
     m = re.search(r"\b(?:swap|switch|exchange)\s+day\s*(\d+)\s+(?:and|with|&)\s+(?:day\s*)?(\d+)", low)
+    o = re.search(rf"\b(?:swap|switch|exchange)\s+(?:the\s+)?{_ORD}(?:\s+day)?\s+(?:and|with|&)\s+"
+                  rf"(?:the\s+)?{_ORD}\s+days?\b", low)
     if m:
         ops.append({"op": "swap_days", "a": int(m.group(1)), "b": int(m.group(2))})
+    elif o:
+        ops.append({"op": "swap_days", "a": ORDINALS[o.group(1)], "b": ORDINALS[o.group(2)]})
 
     # --- lighter day ---
     light = r"relax(?:ed|ing)?|lighter|light|easier|easy|less (?:packed|hectic|rushed)|fewer (?:stops|places)|slower|chill"
     m = re.search(rf"\bday\s*(\d+)\b[^.]{{0,30}}\b(?:{light})\b", low) or \
-        re.search(rf"\b(?:{light})\b[^.]{{0,30}}\bday\s*(\d+)\b", low)
+        re.search(rf"\b(?:{light})\b[^.]{{0,30}}\bday\s*(\d+)\b", low) or \
+        re.search(rf"\bday\s*(\d+)\b[^.]{{0,30}}\b(?:{HEAVY_DAY})\b", low)
     if m:
         ops.append({"op": "lighten_day", "day": int(m.group(1))})
     elif re.search(rf"\b(?:{light})\b|\bslow(?:er)? pace\b|\btoo (?:packed|hectic|rushed|much)\b", low) \
@@ -134,8 +169,8 @@ def parse_rules(message: str, plan: dict | None = None) -> list[dict]:
         ops.append({"op": "add_note", "value": "relaxed pace, not too hectic"})
 
     # --- remove a named stop ---
-    m = re.search(r"\b(?:remove|skip|drop|cancel|don'?t (?:want to )?(?:go to|visit|see))\s+(?:the\s+)?"
-                  r"([a-z][\w'’ \-]{2,60}?)(?:\s+from\s+day\s*(\d+))?\s*(?:[.,!]|$)", low)
+    m = re.search(rf"\b(?:{NOT_WANTED})\s+(?:the\s+)?"
+                  r"([a-z][\w'’ \-]{2,60}?)(?:\s+from\s+day\s*(\d+))?\s*(?:please\s*)?(?:[.,!?]|$)", low)
     if m and not re.match(r"(?:\w+\s+)?days?\b|budget|\d", m.group(1)):
         target = m.group(1).strip()
         stop = find_stop(plan, target) if plan else None
@@ -170,9 +205,19 @@ def parse_rules(message: str, plan: dict | None = None) -> list[dict]:
         elif re.search(rf"\b(?:more|add|include|also)\s+(?:\w+\s+){{0,2}}{re.escape(word)}\b", low):
             ops.append({"op": "add_interest", "value": interest})
 
+    # --- add a named place: "add Nahargarh Fort" (v34) ---
+    # Capitalised words after add/include/visit, read from the ORIGINAL text.
+    # The notes reader turns "Must visit X" into a must-include stop.
+    m = re.search(r"\b(?i:add|include|squeeze in|fit in|also (?:visit|see))\s+(?i:the\s+)?"
+                  r"([A-Z][\w'’\-]*(?:\s+(?:[A-Z][\w'’\-]*|ka|ki|ke|of|the|de))*)", text)
+    if m and not re.match(r"(?i)day|budget|more|one|another|\d", m.group(1)) \
+            and not any(o["op"] == "add_note" for o in ops):
+        ops.append({"op": "add_note", "value": f"Must visit {m.group(1).strip()}."})
+
     # --- things the notes reader understands (diet, no flights, must-see...) ---
     if re.search(r"\b(?:veg(?:etarian)?|vegan|jain|no flights?|don'?t fly|no early flights?|"
                  r"no (?:long )?bus(?:es)?|kids?|children|wheel ?chair|elderly|parents|"
+                 r"(?:less|not much|minimal|little) walking|walk(?:ing)? less|"
                  r"must (?:see|visit)|want to (?:see|visit)|include)\b", low) \
             and not any(o["op"] == "add_note" for o in ops):
         ops.append({"op": "add_note", "value": text[:200]})
@@ -228,7 +273,34 @@ async def parse(message: str, plan: dict, req_text: str, trip_id: str | None = N
         print(f"[editor] model could not read the request ({type(e).__name__}), using rules")
         return {"ops": rules, "via": "rules"}
     # The model understands more phrasings; the rules are the safety net.
-    return {"ops": model_ops or rules, "via": "model" if model_ops else "rules"}
+    if not model_ops:
+        return {"ops": rules, "via": "rules"}
+    return {"ops": reconcile(model_ops, rules, plan), "via": "model"}
+
+
+# Operations whose values the rules read straight off the message ("40k",
+# "day 2", "4 of us"). When the rules found one, its number is the right one.
+_EXACT_OPS = {"set_budget", "change_budget", "set_days", "change_days", "set_travelers",
+              "swap_days", "lighten_day", "remove_stop"}
+
+
+def reconcile(model_ops: list[dict], rule_ops: list[dict], plan: dict | None = None) -> list[dict]:
+    """
+    v34 (found by the LLM evals): the model sometimes gets a NUMBER wrong
+    ("budget 40k" -> 40001, "add one more day" -> +2) or forgets half of a
+    two-part request. The rules never guess a number: they only fire when the
+    number is written in the message. So:
+      - same kind of change in both: keep the model's op, with the rules' numbers
+      - a change only the rules found: add it (the model forgot it)
+      - a change only the model found: keep it (that is what the model is for)
+    """
+    by_kind = {o["op"]: o for o in rule_ops if o["op"] in _EXACT_OPS}
+    out = []
+    for op in model_ops:
+        rule = by_kind.pop(op["op"], None)
+        out.append(rule if rule is not None else op)
+    out += [o for o in rule_ops if o["op"] in by_kind and by_kind.get(o["op"]) is o]
+    return clean_ops(out, plan)
 
 
 def clean_ops(ops: list, plan: dict | None = None) -> list[dict]:

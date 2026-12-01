@@ -1,0 +1,561 @@
+{
+ "about": "Chat edit requests -> operations. Labelled by hand. 'easy' = phrasings the plain rules were written for; 'hard' = natural phrasings a person would type. add_note is scored on the op plus 'contains' words, since its wording is free. 'holdout' cases were written BEFORE the v34 rule fixes and never used to tune them: they show whether a fix generalises or just memorises the dev cases.",
+ "plan_stops": {
+  "1": [
+   "Amer Fort",
+   "Jal Mahal"
+  ],
+  "2": [
+   "Hawa Mahal",
+   "City Palace",
+   "Jantar Mantar, Jaipur"
+  ],
+  "3": [
+   "Albert Hall Museum"
+  ]
+ },
+ "cases": [
+  {
+   "id": "e01",
+   "level": "easy",
+   "message": "make day 2 relaxed",
+   "expected": [
+    {
+     "op": "lighten_day",
+     "day": 2
+    }
+   ]
+  },
+  {
+   "id": "e02",
+   "level": "easy",
+   "message": "budget 40k",
+   "expected": [
+    {
+     "op": "set_budget",
+     "value": 40000
+    }
+   ]
+  },
+  {
+   "id": "e03",
+   "level": "easy",
+   "message": "increase budget by 5000",
+   "expected": [
+    {
+     "op": "change_budget",
+     "value": 5000
+    }
+   ]
+  },
+  {
+   "id": "e04",
+   "level": "easy",
+   "message": "add one more day",
+   "expected": [
+    {
+     "op": "change_days",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "e05",
+   "level": "easy",
+   "message": "make it 5 days",
+   "expected": [
+    {
+     "op": "set_days",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "id": "e06",
+   "level": "easy",
+   "message": "swap day 1 and day 3",
+   "expected": [
+    {
+     "op": "swap_days",
+     "a": 1,
+     "b": 3
+    }
+   ]
+  },
+  {
+   "id": "e07",
+   "level": "easy",
+   "message": "cheaper hotel",
+   "expected": [
+    {
+     "op": "set_style",
+     "value": "budget"
+    }
+   ]
+  },
+  {
+   "id": "e08",
+   "level": "easy",
+   "message": "we are 4 people now",
+   "expected": [
+    {
+     "op": "set_travelers",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "id": "e09",
+   "level": "easy",
+   "message": "remove jal mahal",
+   "expected": [
+    {
+     "op": "remove_stop",
+     "name": "Jal Mahal"
+    }
+   ]
+  },
+  {
+   "id": "e10",
+   "level": "easy",
+   "message": "skip museums",
+   "expected": [
+    {
+     "op": "add_note",
+     "contains": [
+      "museum"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "e11",
+   "level": "easy",
+   "message": "we are vegetarian",
+   "expected": [
+    {
+     "op": "add_note",
+     "contains": [
+      "vegetarian"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "e12",
+   "level": "easy",
+   "message": "more food please",
+   "expected": [
+    {
+     "op": "add_interest",
+     "value": "Food"
+    }
+   ]
+  },
+  {
+   "id": "e13",
+   "level": "easy",
+   "message": "budget 60k and add one more day",
+   "expected": [
+    {
+     "op": "set_budget",
+     "value": 60000
+    },
+    {
+     "op": "change_days",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "e14",
+   "level": "easy",
+   "message": "reduce budget by 1 lakh",
+   "expected": [
+    {
+     "op": "change_budget",
+     "value": -100000
+    }
+   ]
+  },
+  {
+   "id": "e15",
+   "level": "easy",
+   "message": "no flights please",
+   "expected": [
+    {
+     "op": "add_note",
+     "contains": [
+      "flight"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "e16",
+   "level": "easy",
+   "message": "cut a day",
+   "expected": [
+    {
+     "op": "change_days",
+     "value": -1
+    }
+   ]
+  },
+  {
+   "id": "e17",
+   "level": "easy",
+   "message": "we're 3 adults",
+   "expected": [
+    {
+     "op": "set_travelers",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "id": "h01",
+   "level": "hard",
+   "message": "can we stretch it to 4 nights?",
+   "expected": [
+    {
+     "op": "set_days",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "id": "h02",
+   "level": "hard",
+   "message": "let's splurge a little, say 50 thousand total",
+   "expected": [
+    {
+     "op": "set_budget",
+     "value": 50000
+    }
+   ]
+  },
+  {
+   "id": "h03",
+   "level": "hard",
+   "message": "my parents are joining, so 4 of us",
+   "expected": [
+    {
+     "op": "set_travelers",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "id": "h04",
+   "level": "hard",
+   "message": "day 2 looks exhausting",
+   "expected": [
+    {
+     "op": "lighten_day",
+     "day": 2
+    }
+   ]
+  },
+  {
+   "id": "h05",
+   "level": "hard",
+   "message": "I'd rather not see the Albert Hall",
+   "expected": [
+    {
+     "op": "remove_stop",
+     "name": "Albert Hall Museum"
+    }
+   ]
+  },
+  {
+   "id": "h06",
+   "level": "hard",
+   "message": "we need a cheaper trip overall",
+   "expected": [
+    {
+     "op": "set_style",
+     "value": "budget"
+    }
+   ]
+  },
+  {
+   "id": "h07",
+   "level": "hard",
+   "message": "treat ourselves - nicer hotels please",
+   "expected": [
+    {
+     "op": "set_style",
+     "value": "comfort"
+    }
+   ]
+  },
+  {
+   "id": "h08",
+   "level": "hard",
+   "message": "switch the first and second day",
+   "expected": [
+    {
+     "op": "swap_days",
+     "a": 1,
+     "b": 2
+    }
+   ]
+  },
+  {
+   "id": "h09",
+   "level": "hard",
+   "message": "We can only spend 30,000",
+   "expected": [
+    {
+     "op": "set_budget",
+     "value": 30000
+    }
+   ]
+  },
+  {
+   "id": "h10",
+   "level": "hard",
+   "message": "add Nahargarh Fort",
+   "expected": [
+    {
+     "op": "add_note",
+     "contains": [
+      "nahargarh"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "h11",
+   "level": "hard",
+   "message": "make the trip one day shorter",
+   "expected": [
+    {
+     "op": "change_days",
+     "value": -1
+    }
+   ]
+  },
+  {
+   "id": "h12",
+   "level": "hard",
+   "message": "two more nights in Jaipur please",
+   "expected": [
+    {
+     "op": "change_days",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "h13",
+   "level": "hard",
+   "message": "we have two small kids with us",
+   "expected": [
+    {
+     "op": "add_note",
+     "contains": [
+      "kid"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "h14",
+   "level": "hard",
+   "message": "less walking please, grandma is coming",
+   "expected": [
+    {
+     "op": "add_note",
+     "contains": [
+      "walk"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "n01",
+   "level": "none",
+   "message": "hello, how are you",
+   "expected": []
+  },
+  {
+   "id": "n02",
+   "level": "none",
+   "message": "what's the weather like?",
+   "expected": []
+  },
+  {
+   "id": "n03",
+   "level": "none",
+   "message": "thanks, looks great!",
+   "expected": []
+  },
+  {
+   "id": "n04",
+   "level": "none",
+   "message": "who made this app",
+   "expected": []
+  },
+  {
+   "id": "x01",
+   "level": "holdout",
+   "message": "extend to 6 nights",
+   "expected": [
+    {
+     "op": "set_days",
+     "value": 7
+    }
+   ]
+  },
+  {
+   "id": "x02",
+   "level": "holdout",
+   "message": "can we do 3 nights instead",
+   "expected": [
+    {
+     "op": "set_days",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "id": "x03",
+   "level": "holdout",
+   "message": "one more night please",
+   "expected": [
+    {
+     "op": "change_days",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "x04",
+   "level": "holdout",
+   "message": "my sister is coming too, so 3 of us",
+   "expected": [
+    {
+     "op": "set_travelers",
+     "value": 3
+    }
+   ]
+  },
+  {
+   "id": "x05",
+   "level": "holdout",
+   "message": "day 3 feels like too much",
+   "expected": [
+    {
+     "op": "lighten_day",
+     "day": 3
+    }
+   ]
+  },
+  {
+   "id": "x06",
+   "level": "holdout",
+   "message": "day 1 is too tiring",
+   "expected": [
+    {
+     "op": "lighten_day",
+     "day": 1
+    }
+   ]
+  },
+  {
+   "id": "x07",
+   "level": "holdout",
+   "message": "swap the second and third day",
+   "expected": [
+    {
+     "op": "swap_days",
+     "a": 2,
+     "b": 3
+    }
+   ]
+  },
+  {
+   "id": "x08",
+   "level": "holdout",
+   "message": "we can spend up to 25k",
+   "expected": [
+    {
+     "op": "set_budget",
+     "value": 25000
+    }
+   ]
+  },
+  {
+   "id": "x09",
+   "level": "holdout",
+   "message": "keep the whole thing under 35,000",
+   "expected": [
+    {
+     "op": "set_budget",
+     "value": 35000
+    }
+   ]
+  },
+  {
+   "id": "x10",
+   "level": "holdout",
+   "message": "shorten the trip by a day",
+   "expected": [
+    {
+     "op": "change_days",
+     "value": -1
+    }
+   ]
+  },
+  {
+   "id": "x11",
+   "level": "holdout",
+   "message": "please add Chokhi Dhani",
+   "expected": [
+    {
+     "op": "add_note",
+     "contains": [
+      "chokhi"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "x12",
+   "level": "holdout",
+   "message": "less walking for dad please",
+   "expected": [
+    {
+     "op": "add_note",
+     "contains": [
+      "walk"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "x13",
+   "level": "holdout",
+   "message": "I'd rather skip Hawa Mahal",
+   "expected": [
+    {
+     "op": "remove_stop",
+     "name": "Hawa Mahal"
+    }
+   ]
+  },
+  {
+   "id": "x14",
+   "level": "holdout",
+   "message": "not keen on Jantar Mantar",
+   "expected": [
+    {
+     "op": "remove_stop",
+     "name": "Jantar Mantar, Jaipur"
+    }
+   ]
+  }
+ ]
+}

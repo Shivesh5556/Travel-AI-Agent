@@ -38,6 +38,17 @@ KNOWN_MODES = {"flight", "train", "bus"}
 DIETS = {"vegetarian", "jain", "vegan"}
 
 NEGATION = r"(?:no|not|avoid|skip|without|don'?t|do not|hate|dislike|never|nothing)"
+# v34 (found by the LLM evals): "don't MISS the temples" is the opposite of
+# skipping them. Before this, it removed every temple from the trip.
+NOT_REALLY_NEGATIVE = re.compile(r"\b(?:miss|forget|overlook|pass up|leave out|skip out on)\b")
+# v34: other ways of saying "we'd rather not": "I don't do well with heights",
+# "scared of heights", "can't handle long walks".
+UNEASY = (r"(?:scared of|afraid of|fear of|can'?t (?:handle|do|manage)|cannot (?:handle|do|manage)|"
+          r"don'?t do well with|not good with|not great with|struggle with)")
+# v34: the negation AFTER the thing: "religious places aren't really our thing".
+NOT_OUR_THING = (r"(?:aren'?t|are not|isn'?t|is not|not)\s+(?:really\s+|quite\s+)?"
+                 r"(?:our|my)\s+(?:thing|scene|style|cup of tea)|(?:aren'?t|are not|isn'?t|is not)\s+"
+                 r"(?:really\s+)?for (?:us|me)")
 
 # (pattern on the negated phrase, what to avoid, chip text)
 AVOID_RULES = [
@@ -47,7 +58,7 @@ AVOID_RULES = [
      {"kinds": ["marketplace", "mall"]}, "Skipping markets and malls"),
     (r"night ?life|clubs?|bars?|pubs?|drinking|alcohol|partying",
      {"kinds": ["bar", "pub", "nightclub"]}, "No nightlife"),
-    (r"treks?|trekking|hikes?|hiking|climb(?:ing)?|steep",
+    (r"treks?|trekking|hikes?|hiking|climb(?:ing)?|steep|heights?",
      {"words": ["trek", "trail", "hike", "climb"], "kinds": ["peak"]}, "No treks or steep climbs"),
     (r"museums?", {"kinds": ["museum"]}, "Skipping museums"),
     (r"beach(?:es)?", {"kinds": ["beach"]}, "Skipping beaches"),
@@ -106,7 +117,7 @@ def parse_rules(notes: str, children: int = 0) -> dict:
     elif re.search(r"\bvegan\b", low):
         prefs["diet"] = "vegan"
     elif re.search(r"\b(pure veg|vegetarian|veg only|only veg|no non[- ]?veg|don'?t eat meat|"
-                   r"no meat|we are veg|i am veg|i'm veg)\b", low) or \
+                   r"no meat|we are veg|i am veg|i'm veg|shaka?h?aa?ri)\b", low) or \
             (re.search(r"\bveg\b", low) and not re.search(r"\bnon[- ]?veg\b", low)):
         prefs["diet"] = "vegetarian"
     if prefs["diet"]:
@@ -122,7 +133,8 @@ def parse_rules(notes: str, children: int = 0) -> dict:
 
     if re.search(r"\b(can'?t|cannot|unable to|not able to)\s+walk|walk(?:ing)? (?:is )?(?:difficult|hard)|"
                  r"wheel ?chair|bad knees?|knee|elderly|senior citizens?|old parents|"
-                 r"grand ?(?:parents|mother|father)|my parents|mobility", low):
+                 r"grand ?(?:parents|mother|father)|my parents|mobility|"
+                 r"(?:less|not much|minimal|little) walking|walk(?:ing)? less", low):
         prefs["limited_mobility"] = True
         prefs["max_stops_per_day"] = 3
         prefs["pace"] = "relaxed"
@@ -132,8 +144,9 @@ def parse_rules(notes: str, children: int = 0) -> dict:
 
     # ---- pace ----
     if prefs["pace"] is None:
-        if re.search(r"\b(relax(?:ed|ing)?|slow|easy|laid[- ]back|not (?:too )?(?:hectic|rushed|packed)|"
-                     r"take it easy|leisurely)\b", low) and not re.search(r"\bno relax", low):
+        if re.search(r"\b(relax(?:ed|ing)?|slow|easy|laid[- ]back|(?:not|nothing) (?:too )?(?:hectic|rushed|packed)|"
+                     r"take it easy|leisurely|gentle|unhurried|keep (?:\w+ ){0,2}light)\b", low) \
+                and not re.search(r"\bno relax", low):
             prefs["pace"] = "relaxed"
             prefs["max_stops_per_day"] = 3
             chips.append("Gentle pace: at most 3 stops a day")
@@ -146,7 +159,12 @@ def parse_rules(notes: str, children: int = 0) -> dict:
     # ---- things to avoid (negated phrases) ----
     negated_spans = []
     for pattern, effect, chip in AVOID_RULES:
-        m = re.search(rf"\b{NEGATION}\s+(?:\w+\s+){{0,2}}?({pattern})\b", low)
+        m = None
+        for found in re.finditer(rf"\b(?:{NEGATION}|{UNEASY})\s+((?:\w+\s+){{0,2}}?)({pattern})\b", low):
+            if not NOT_REALLY_NEGATIVE.search(found.group(1) or ""):
+                m = found
+                break
+        m = m or re.search(rf"\b({pattern})\b[^.]{{0,25}}?\b(?:{NOT_OUR_THING})", low)
         if m:
             negated_spans.append(m.span())
             _add(prefs["avoid_kinds"], effect.get("kinds", []))
@@ -193,6 +211,17 @@ def parse_rules(notes: str, children: int = 0) -> dict:
         name = m.group(1).strip(" .,'")
         if 3 <= len(name) <= 60:
             _add(prefs["must_include"], [name])
+    # v34: "we'd love to catch the Ganga aarti at Dashashwamedh Ghat" - a
+    # sentence that says they want to go, plus a real place name in it.
+    import llm_checks
+    for sentence in re.split(r"[.!?\n]", text):
+        if re.search(r"(?i)\b(?:love|want|hope|keen|wish|dying|plan(?:ning)?)\s+to\s+"
+                     r"(?:see|visit|catch|go|experience|do|watch|explore)\b", sentence):
+            for m in llm_checks.NAMED_PLACE_RE.finditer(sentence):
+                name = re.sub(r"\s+", " ", m.group(1)).strip()
+                if 3 <= len(name) <= 60 and not any(name.lower() in n.lower() or n.lower() in name.lower()
+                                                    for n in prefs["must_include"]):
+                    _add(prefs["must_include"], [name])
     if prefs["must_include"]:
         chips.append("Making sure to include: " + ", ".join(prefs["must_include"][:3]))
     if prefs["extra_interests"]:
@@ -250,6 +279,28 @@ def _clean_llm(raw: dict) -> dict:
     return out
 
 
+# v34 (found by the LLM evals): a model sometimes "reads in" a diet nobody
+# mentioned. A diet is only taken from the model if the notes talk about food.
+FOOD_WORDS = re.compile(r"\b(?:veg\w*|vegan|jain|meat|non[- ]?veg|eggs?|food|eat\w*|diet\w*|onion|garlic|"
+                        r"beef|pork|chicken|fish|sea ?food|dairy|plant[- ]based|shaka?h?aa?ri|khana|"
+                        r"allerg\w*|gluten|halal|kosher|satvik|sattvic)\b", re.I)
+
+
+def ground(model: dict, notes: str) -> dict:
+    """
+    Drop what the model says that the notes give no basis for:
+      - a diet, when the notes never mention food
+      - a must-visit place whose name is not in the notes (same idea as the
+        Reel reader: the model may only return names that are really there)
+    """
+    out = dict(model)
+    if out.get("diet") and not FOOD_WORDS.search(notes or ""):
+        out["diet"] = None
+    low = (notes or "").lower()
+    out["must_include"] = [n for n in out.get("must_include") or [] if n.lower() in low]
+    return out
+
+
 def merge(rules: dict, model: dict) -> dict:
     """Rules win on conflicts; the model can only ADD understanding."""
     out = {**rules}
@@ -301,7 +352,7 @@ async def understand(notes: str, children: int = 0, trip_id: str | None = None) 
                                  label="llm_preferences", trip_id=trip_id)
     except Exception:
         return rules
-    return merge(rules, _clean_llm(raw))
+    return merge(rules, ground(_clean_llm(raw), text))
 
 
 def filter_transport(options: list[dict], prefs: dict) -> tuple[list[dict], str]:

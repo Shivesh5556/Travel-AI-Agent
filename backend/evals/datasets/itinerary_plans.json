@@ -1,0 +1,781 @@
+[
+ {
+  "id": "jaipur-3d",
+  "request": {
+   "source_city": "Delhi",
+   "destination_city": "Jaipur",
+   "source_location": null,
+   "destination_location": null,
+   "start_date": "2027-02-08",
+   "end_date": "2027-02-10",
+   "travelers": 2,
+   "adults": null,
+   "children": 0,
+   "budget_inr": 80000,
+   "interests": [
+    "Culture & Heritage",
+    "Food"
+   ],
+   "travel_style": "balanced",
+   "notes": "we are vegetarian"
+  },
+  "stay_name": "Upper mid-range hotel in Jaipur",
+  "understood": [
+   "Vegetarian food for the lunch picks"
+  ],
+  "tips": [
+   {
+    "title": "Eat where the locals queue",
+    "city": "jaipur",
+    "text": "Skip the hotel buffet and eat pyaaz kachori and lassi in the old city lanes near Johari Bazaar. Go before noon, the good places sell out.",
+    "same_city": true
+   },
+   {
+    "title": "Buy your fort tickets as a composite pass",
+    "city": "jaipur",
+    "text": "There is a combined ticket covering several monuments over two days. If you plan to see more than two forts it is far cheaper than paying at each gate.",
+    "same_city": true
+   },
+   {
+    "title": "Go up to Nahargarh for sunset, not Amber",
+    "city": "jaipur",
+    "text": "Everyone queues at Amber Fort in the morning. Nahargarh Fort on the ridge above the city is quieter and the view over the whole pink city at sunset is the better photograph. Take a cab up, walk down.",
+    "same_city": true
+   }
+  ],
+  "days": [
+   {
+    "day_number": 1,
+    "date": "2027-02-08",
+    "travel_note": "Leave around 6 AM by Train (Sleeper class), arriving around 11:21 AM (estimate). Sightseeing is planned from 12:21 PM.",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 21.34,
+    "hours": 4.6,
+    "lunch": {
+     "name": "[sample] thali place"
+    },
+    "extra_ideas": [
+     "Jaigarh Fort"
+    ],
+    "stops": [
+     {
+      "name": "Amer Fort",
+      "kind": "fort",
+      "visit_hours": 3.0,
+      "must_see": true,
+      "best_time": "morning",
+      "why": "A well-known local landmark. Matches your interest in Culture & Heritage."
+     },
+     {
+      "name": "Jal Mahal",
+      "kind": "monument",
+      "visit_hours": 0.5,
+      "must_see": true,
+      "best_time": "evening",
+      "why": "A well-known local landmark. Matches your interest in Culture & Heritage. Usually a small entry fee - easy on your budget."
+     }
+    ]
+   },
+   {
+    "day_number": 2,
+    "date": "2027-02-09",
+    "travel_note": "",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 9.68,
+    "hours": 6.0,
+    "lunch": {
+     "name": "[sample] sweet shop"
+    },
+    "extra_ideas": [],
+    "stops": [
+     {
+      "name": "City Palace, Jaipur",
+      "kind": "palace",
+      "visit_hours": 2.0,
+      "must_see": true,
+      "best_time": null,
+      "why": "A well-known local landmark. Matches your interest in Culture & Heritage. Only 3.9 km from the centre."
+     },
+     {
+      "name": "Jantar Mantar, Jaipur",
+      "kind": "monument",
+      "visit_hours": 1.0,
+      "must_see": true,
+      "best_time": null,
+      "why": "A well-known local landmark. Matches your interest in Culture & Heritage. Usually a small entry fee - easy on your budget."
+     },
+     {
+      "name": "Nahargarh Fort",
+      "kind": "fort",
+      "visit_hours": 2.5,
+      "must_see": true,
+      "best_time": "evening",
+      "why": "A well-known local landmark. Matches your interest in Culture & Heritage. Only 3.9 km from the centre."
+     }
+    ]
+   },
+   {
+    "day_number": 3,
+    "date": "2027-02-10",
+    "travel_note": "",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 11.36,
+    "hours": 4.6,
+    "lunch": {
+     "name": "[sample] chai cafe"
+    },
+    "extra_ideas": [
+     "Johari Bazaar",
+     "Patrika Gate",
+     "Galta Ji Temple"
+    ],
+    "stops": [
+     {
+      "name": "Hawa Mahal",
+      "kind": "monument",
+      "visit_hours": 1.0,
+      "must_see": true,
+      "best_time": "morning",
+      "why": "A well-known local landmark. Matches your interest in Culture & Heritage. Usually a small entry fee - easy on your budget."
+     },
+     {
+      "name": "Albert Hall Museum",
+      "kind": "museum",
+      "visit_hours": 2.0,
+      "must_see": true,
+      "best_time": null,
+      "why": "A well-known local landmark. Matches your interest in Culture & Heritage. Usually a small entry fee - easy on your budget."
+     },
+     {
+      "name": "Birla Mandir, Jaipur",
+      "kind": "place of worship",
+      "visit_hours": 1.0,
+      "must_see": false,
+      "best_time": null,
+      "why": "A well-known local landmark. Matches your interest in Culture & Heritage. Usually free to visit - easy on your budget."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "goa-3d",
+  "request": {
+   "source_city": "Mumbai",
+   "destination_city": "Goa",
+   "source_location": null,
+   "destination_location": null,
+   "start_date": "2027-02-11",
+   "end_date": "2027-02-13",
+   "travelers": 2,
+   "adults": null,
+   "children": 0,
+   "budget_inr": 80000,
+   "interests": [
+    "Relaxation",
+    "Food"
+   ],
+   "travel_style": "balanced",
+   "notes": ""
+  },
+  "stay_name": "Mid-range hotel in Goa",
+  "understood": [],
+  "tips": [
+   {
+    "title": "Eat at a beach shack at lunch",
+    "city": "goa",
+    "text": "The same fish thali costs much less at lunch than at dinner in the tourist strips, and the catch is fresher earlier in the day.",
+    "same_city": true
+   },
+   {
+    "title": "South Goa if you want quiet",
+    "city": "goa",
+    "text": "North Goa beaches are loud and packed. Palolem, Agonda and Patnem in the south are calmer, cheaper off season, and better for swimming.",
+    "same_city": true
+   },
+   {
+    "title": "Old Goa churches on a weekday",
+    "city": "goa",
+    "text": "The Portuguese-era churches inland are free to enter and almost empty on weekday mornings. It is a completely different side of Goa from the beaches.",
+    "same_city": true
+   },
+   {
+    "title": "Rent a scooter, not a taxi",
+    "city": "goa",
+    "text": "Goa taxis are famously expensive and there is very little public transport. A scooter for the day costs less than one taxi ride and makes the whole trip cheaper.",
+    "same_city": true
+   }
+  ],
+  "days": [
+   {
+    "day_number": 1,
+    "date": "2027-02-11",
+    "travel_note": "Fly in (Early morning departure), arriving around 9:30 AM (estimate). Sightseeing is planned from 10:30 AM. Day trip: 28 km by road to Dudhsagar Falls (about 50 min each way) - set off early and keep the evening for the drive back.",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 55.3,
+    "hours": 3.2,
+    "lunch": {
+     "name": "[sample] thali place"
+    },
+    "extra_ideas": [],
+    "stops": [
+     {
+      "name": "Dudhsagar Falls",
+      "kind": "waterfall",
+      "visit_hours": 1.5,
+      "must_see": true,
+      "best_time": null,
+      "why": "A well-known local landmark. Matches your interest in Relaxation. Usually a small entry fee - easy on your budget."
+     }
+    ]
+   },
+   {
+    "day_number": 2,
+    "date": "2027-02-12",
+    "travel_note": "Day trip: 43 km by road to Basilica of Bom Jesus (about 1h 20m each way) - set off early and keep the evening for the drive back.",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 86.3,
+    "hours": 3.7,
+    "lunch": {
+     "name": "[sample] chai cafe"
+    },
+    "extra_ideas": [
+     "Baga Beach",
+     "Chapora Fort",
+     "Fort Aguada",
+     "Calangute Beach"
+    ],
+    "stops": [
+     {
+      "name": "Basilica of Bom Jesus",
+      "kind": "place of worship",
+      "visit_hours": 1.0,
+      "must_see": false,
+      "best_time": null,
+      "why": "A well-known local landmark. Usually free to visit - easy on your budget."
+     }
+    ]
+   },
+   {
+    "day_number": 3,
+    "date": "2027-02-13",
+    "travel_note": "",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 0,
+    "hours": 0,
+    "lunch": null,
+    "extra_ideas": [],
+    "stops": []
+   }
+  ]
+ },
+ {
+  "id": "varanasi-3d",
+  "request": {
+   "source_city": "Delhi",
+   "destination_city": "Varanasi",
+   "source_location": null,
+   "destination_location": null,
+   "start_date": "2027-02-14",
+   "end_date": "2027-02-16",
+   "travelers": 2,
+   "adults": null,
+   "children": 0,
+   "budget_inr": 80000,
+   "interests": [
+    "Spiritual",
+    "Photography"
+   ],
+   "travel_style": "balanced",
+   "notes": "no early flights"
+  },
+  "stay_name": "Upper mid-range hotel in Varanasi",
+  "understood": [
+   "No flights leaving before 8:00"
+  ],
+  "tips": [
+   {
+    "title": "Take the dawn boat, skip the sunset one",
+    "city": "varanasi",
+    "text": "The morning boat along the ghats is calmer, cooler, and the light is better. Agree the price before you get in.",
+    "same_city": true
+   },
+   {
+    "title": "Get lost in the lanes on purpose",
+    "city": "varanasi",
+    "text": "The old lanes are impossible to navigate by map and that is the best way to see them. Note your ghat's name so you can always ask your way back.",
+    "same_city": true
+   }
+  ],
+  "days": [
+   {
+    "day_number": 1,
+    "date": "2027-02-14",
+    "travel_note": "Fly in (Midday departure), arriving around 5:25 PM (estimate). Sightseeing is planned from 6:25 PM.",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 0,
+    "hours": 0,
+    "lunch": null,
+    "extra_ideas": [],
+    "stops": []
+   },
+   {
+    "day_number": 2,
+    "date": "2027-02-15",
+    "travel_note": "",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 20.38,
+    "hours": 4.5,
+    "lunch": {
+     "name": "[sample] thali place"
+    },
+    "extra_ideas": [
+     "Manikarnika Ghat"
+    ],
+    "stops": [
+     {
+      "name": "Kashi Vishwanath Temple",
+      "kind": "place of worship",
+      "visit_hours": 1.0,
+      "must_see": true,
+      "best_time": null,
+      "why": "A well-known local landmark. Matches your interest in Spiritual. Usually free to visit - easy on your budget."
+     },
+     {
+      "name": "Sarnath",
+      "kind": "ruins",
+      "visit_hours": 2.5,
+      "must_see": true,
+      "best_time": null,
+      "why": "A well-known local landmark. Matches your interest in Photography. Usually a small entry fee - easy on your budget."
+     }
+    ]
+   },
+   {
+    "day_number": 3,
+    "date": "2027-02-16",
+    "travel_note": "",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 15.92,
+    "hours": 4.8,
+    "lunch": {
+     "name": "[sample] sweet shop"
+    },
+    "extra_ideas": [
+     "Assi Ghat"
+    ],
+    "stops": [
+     {
+      "name": "Ramnagar Fort",
+      "kind": "fort",
+      "visit_hours": 2.5,
+      "must_see": true,
+      "best_time": null,
+      "why": "A well-known local landmark. Matches your interest in Photography."
+     },
+     {
+      "name": "Dashashwamedh Ghat",
+      "kind": "attraction",
+      "visit_hours": 1.5,
+      "must_see": true,
+      "best_time": "evening",
+      "why": "A well-known local landmark. Matches your interest in Spiritual. Usually a small entry fee - easy on your budget."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "manali-4d",
+  "request": {
+   "source_city": "Delhi",
+   "destination_city": "Manali",
+   "source_location": null,
+   "destination_location": null,
+   "start_date": "2027-02-17",
+   "end_date": "2027-02-20",
+   "travelers": 2,
+   "adults": null,
+   "children": 0,
+   "budget_inr": 80000,
+   "interests": [
+    "Nature",
+    "Adventure"
+   ],
+   "travel_style": "balanced",
+   "notes": "travelling with kids"
+  },
+  "stay_name": "Upper mid-range hotel in Manali",
+  "understood": [
+   "Travelling with children: family-friendly stops, no nightlife"
+  ],
+  "tips": [
+   {
+    "title": "Old Manali versus Mall Road",
+    "city": "manali",
+    "text": "Mall Road is the tourist centre. Old Manali up the hill has the cafes, the cheaper guesthouses and the river. Stay there if you are travelling on a budget.",
+    "same_city": true
+   },
+   {
+    "title": "Check if the pass is open before you plan it",
+    "city": "manali",
+    "text": "Rohtang and the higher passes close with snow and need a permit that sells out. Ask your guesthouse the night before instead of booking a cab blind.",
+    "same_city": true
+   }
+  ],
+  "days": [
+   {
+    "day_number": 1,
+    "date": "2027-02-17",
+    "travel_note": "Fly in (Early morning departure), arriving around 9:27 AM (estimate). Sightseeing is planned from 10:27 AM.",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 17.46,
+    "hours": 3.9,
+    "lunch": {
+     "name": "[sample] chai cafe"
+    },
+    "extra_ideas": [],
+    "stops": [
+     {
+      "name": "Solang Valley",
+      "kind": "viewpoint",
+      "visit_hours": 3.0,
+      "must_see": true,
+      "best_time": null,
+      "why": "A well-known local landmark. Matches your interest in Nature & Adventure. Usually free to visit - easy on your budget."
+     }
+    ]
+   },
+   {
+    "day_number": 2,
+    "date": "2027-02-18",
+    "travel_note": "Day trip: 32 km by road to Rohtang Pass (about 1h 25m each way) - set off early and keep the evening for the drive back.",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 64.8,
+    "hours": 5.8,
+    "lunch": {
+     "name": "[sample] thali place"
+    },
+    "extra_ideas": [],
+    "stops": [
+     {
+      "name": "Rohtang Pass",
+      "kind": "peak",
+      "visit_hours": 3.0,
+      "must_see": true,
+      "best_time": "morning",
+      "why": "A well-known local landmark. Matches your interest in Nature & Adventure. Usually free to visit - easy on your budget."
+     }
+    ]
+   },
+   {
+    "day_number": 3,
+    "date": "2027-02-19",
+    "travel_note": "",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 5.48,
+    "hours": 2.8,
+    "lunch": {
+     "name": "[sample] street food lane"
+    },
+    "extra_ideas": [],
+    "stops": [
+     {
+      "name": "Jogini Falls",
+      "kind": "waterfall",
+      "visit_hours": 1.5,
+      "must_see": true,
+      "best_time": null,
+      "why": "A well-known local landmark. Matches your interest in Nature & Adventure. Usually a small entry fee - easy on your budget."
+     },
+     {
+      "name": "Vashisht Temple",
+      "kind": "place of worship",
+      "visit_hours": 1.0,
+      "must_see": false,
+      "best_time": null,
+      "why": "A well-known local landmark. Usually free to visit - easy on your budget. Only 2.6 km from the centre."
+     }
+    ]
+   },
+   {
+    "day_number": 4,
+    "date": "2027-02-20",
+    "travel_note": "",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 4.25,
+    "hours": 2.7,
+    "lunch": {
+     "name": "[sample] thali place"
+    },
+    "extra_ideas": [],
+    "stops": [
+     {
+      "name": "Hadimba Temple",
+      "kind": "place of worship",
+      "visit_hours": 1.0,
+      "must_see": false,
+      "best_time": null,
+      "why": "A well-known local landmark. Usually free to visit - easy on your budget. Only 0.7 km from the centre."
+     },
+     {
+      "name": "Old Manali",
+      "kind": "marketplace",
+      "visit_hours": 1.5,
+      "must_see": false,
+      "best_time": "evening",
+      "why": "A well-known local landmark. Usually free to visit - easy on your budget. Only 2.0 km from the centre."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "agra-2d",
+  "request": {
+   "source_city": "Delhi",
+   "destination_city": "Agra",
+   "source_location": null,
+   "destination_location": null,
+   "start_date": "2027-02-20",
+   "end_date": "2027-02-21",
+   "travelers": 2,
+   "adults": null,
+   "children": 0,
+   "budget_inr": 80000,
+   "interests": [
+    "Culture & Heritage"
+   ],
+   "travel_style": "balanced",
+   "notes": ""
+  },
+  "stay_name": "Upper mid-range hotel in Agra",
+  "understood": [],
+  "tips": [
+   {
+    "title": "Agra Fort is worth a full morning",
+    "city": "agra",
+    "text": "Most people rush it in forty minutes on the way to the Taj. It deserves longer, and it is far less crowded.",
+    "same_city": true
+   },
+   {
+    "title": "See the Taj from the other bank",
+    "city": "agra",
+    "text": "Mehtab Bagh across the river gives you the same monument at sunset with a fraction of the crowd and a much cheaper ticket.",
+    "same_city": true
+   }
+  ],
+  "days": [
+   {
+    "day_number": 1,
+    "date": "2027-02-20",
+    "travel_note": "Leave around 6 AM by Train (Sleeper class), arriving around 10:03 AM (estimate). Sightseeing is planned from 11:03 AM.",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 6.83,
+    "hours": 3.8,
+    "lunch": {
+     "name": "[sample] sweet shop"
+    },
+    "extra_ideas": [
+     "Fatehpur Sikri",
+     "Akbar's Tomb, Sikandra"
+    ],
+    "stops": [
+     {
+      "name": "Agra Fort",
+      "kind": "fort",
+      "visit_hours": 2.5,
+      "must_see": true,
+      "best_time": null,
+      "why": "A well-known local landmark. Matches your interest in Culture & Heritage. Only 1.3 km from the centre."
+     },
+     {
+      "name": "Mehtab Bagh",
+      "kind": "garden",
+      "visit_hours": 1.0,
+      "must_see": false,
+      "best_time": "evening",
+      "why": "A well-known local landmark. Usually a small entry fee - easy on your budget. Only 3.4 km from the centre."
+     }
+    ]
+   },
+   {
+    "day_number": 2,
+    "date": "2027-02-21",
+    "travel_note": "",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 8.48,
+    "hours": 4.4,
+    "lunch": {
+     "name": "[sample] thali place"
+    },
+    "extra_ideas": [],
+    "stops": [
+     {
+      "name": "Taj Mahal",
+      "kind": "monument",
+      "visit_hours": 3.0,
+      "must_see": true,
+      "best_time": "morning",
+      "why": "A well-known local landmark. Matches your interest in Culture & Heritage. Usually a small entry fee - easy on your budget."
+     },
+     {
+      "name": "Itimad-ud-Daulah's Tomb",
+      "kind": "monument",
+      "visit_hours": 1.0,
+      "must_see": true,
+      "best_time": null,
+      "why": "A well-known local landmark. Matches your interest in Culture & Heritage. Usually a small entry fee - easy on your budget."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "udaipur-3d",
+  "request": {
+   "source_city": "Bengaluru",
+   "destination_city": "Udaipur",
+   "source_location": null,
+   "destination_location": null,
+   "start_date": "2027-02-23",
+   "end_date": "2027-02-25",
+   "travelers": 2,
+   "adults": null,
+   "children": 0,
+   "budget_inr": 80000,
+   "interests": [
+    "Culture & Heritage",
+    "Relaxation"
+   ],
+   "travel_style": "balanced",
+   "notes": ""
+  },
+  "stay_name": "Mid-range hotel in Udaipur",
+  "understood": [],
+  "tips": [
+   {
+    "title": "Rooftop cafes at Hanuman Ghat",
+    "city": "udaipur",
+    "text": "The west bank of the lake has small rooftop cafes where you can sit for hours with a chai and a view of the City Palace. Sunset seats fill by 5pm.",
+    "same_city": true
+   },
+   {
+    "title": "The cheap boat is the city bus of the lake",
+    "city": "udaipur",
+    "text": "Instead of the expensive tourist cruise, take the shared ferry across Lake Pichola. Same water, same views, a fraction of the price.",
+    "same_city": true
+   }
+  ],
+  "days": [
+   {
+    "day_number": 1,
+    "date": "2027-02-23",
+    "travel_note": "Fly in (Early morning departure), arriving around 10:48 AM (estimate). Sightseeing is planned from 11:48 AM.",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 8.39,
+    "hours": 2.4,
+    "lunch": {
+     "name": "[sample] dhaba"
+    },
+    "extra_ideas": [],
+    "stops": [
+     {
+      "name": "Jag Mandir",
+      "kind": "monument",
+      "visit_hours": 1.0,
+      "must_see": true,
+      "best_time": null,
+      "why": "A well-known local landmark. Matches your interest in Culture & Heritage. Usually a small entry fee - easy on your budget."
+     },
+     {
+      "name": "Lake Pichola",
+      "kind": "lake",
+      "visit_hours": 1.0,
+      "must_see": true,
+      "best_time": "evening",
+      "why": "A well-known local landmark. Matches your interest in Relaxation. Usually free to visit - easy on your budget."
+     }
+    ]
+   },
+   {
+    "day_number": 2,
+    "date": "2027-02-24",
+    "travel_note": "",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 9.16,
+    "hours": 4.0,
+    "lunch": {
+     "name": "[sample] street food lane"
+    },
+    "extra_ideas": [],
+    "stops": [
+     {
+      "name": "City Palace, Udaipur",
+      "kind": "palace",
+      "visit_hours": 2.5,
+      "must_see": true,
+      "best_time": null,
+      "why": "A well-known local landmark. Matches your interest in Culture & Heritage. Only 3.1 km from the centre."
+     },
+     {
+      "name": "Saheliyon Ki Bari",
+      "kind": "garden",
+      "visit_hours": 1.0,
+      "must_see": true,
+      "best_time": null,
+      "why": "A well-known local landmark. Matches your interest in Relaxation. Usually a small entry fee - easy on your budget."
+     }
+    ]
+   },
+   {
+    "day_number": 3,
+    "date": "2027-02-25",
+    "travel_note": "",
+    "is_wettest": false,
+    "travel_day": false,
+    "total_km": 9.8,
+    "hours": 3.5,
+    "lunch": {
+     "name": "[sample] street food lane"
+    },
+    "extra_ideas": [],
+    "stops": [
+     {
+      "name": "Bagore Ki Haveli",
+      "kind": "museum",
+      "visit_hours": 2.0,
+      "must_see": true,
+      "best_time": "evening",
+      "why": "A well-known local landmark. Matches your interest in Culture & Heritage. Usually a small entry fee - easy on your budget."
+     },
+     {
+      "name": "Fateh Sagar Lake",
+      "kind": "lake",
+      "visit_hours": 1.0,
+      "must_see": true,
+      "best_time": "evening",
+      "why": "A well-known local landmark. Matches your interest in Relaxation. Usually free to visit - easy on your budget."
+     }
+    ]
+   }
+  ]
+ }
+]

@@ -1,0 +1,267 @@
+{
+ "about": "Trip notes -> structured preferences. Labelled by hand. Only the fields listed in 'expected' are checked against non-default values; every other field must stay at its default (no false alarms). avoid_words is checked as 'contains'. Effects the app derives on purpose (kids -> no bars; limited mobility -> relaxed pace, no treks) are not counted as false alarms. 'holdout' cases were written before the v34 rule fixes and not used to tune them.",
+ "cases": [
+  {
+   "id": "p01",
+   "notes": "we are vegetarian",
+   "expected": {
+    "diet": "vegetarian"
+   }
+  },
+  {
+   "id": "p02",
+   "notes": "Jain family, no onion garlic",
+   "expected": {
+    "diet": "jain"
+   }
+  },
+  {
+   "id": "p03",
+   "notes": "vegan please",
+   "expected": {
+    "diet": "vegan"
+   }
+  },
+  {
+   "id": "p04",
+   "notes": "no flights, we get airsick",
+   "expected": {
+    "avoid_modes": [
+     "flight"
+    ]
+   }
+  },
+  {
+   "id": "p05",
+   "notes": "no flights before 9 am",
+   "expected": {
+    "no_flights_before": 9.0
+   }
+  },
+  {
+   "id": "p06",
+   "notes": "skip temples",
+   "expected": {
+    "avoid_kinds": [
+     "place of worship"
+    ]
+   }
+  },
+  {
+   "id": "p07",
+   "notes": "no museums, they bore us",
+   "expected": {
+    "avoid_kinds": [
+     "museum"
+    ]
+   }
+  },
+  {
+   "id": "p08",
+   "notes": "travelling with kids",
+   "expected": {
+    "with_kids": true
+   }
+  },
+  {
+   "id": "p09",
+   "notes": "my mother uses a wheelchair",
+   "expected": {
+    "limited_mobility": true,
+    "pace": "relaxed",
+    "max_stops_per_day": 3
+   }
+  },
+  {
+   "id": "p10",
+   "notes": "relaxed pace, not too hectic",
+   "expected": {
+    "pace": "relaxed",
+    "max_stops_per_day": 3
+   }
+  },
+  {
+   "id": "p11",
+   "notes": "Must visit Nahargarh Fort",
+   "expected": {
+    "must_include": [
+     "Nahargarh Fort"
+    ]
+   }
+  },
+  {
+   "id": "p12",
+   "notes": "Must visit Amer Fort. Must visit Jal Mahal.",
+   "expected": {
+    "must_include": [
+     "Amer Fort",
+     "Jal Mahal"
+    ]
+   }
+  },
+  {
+   "id": "p13",
+   "notes": "Skip the place Albert Hall Museum.",
+   "expected": {
+    "avoid_words": [
+     "albert hall museum"
+    ]
+   }
+  },
+  {
+   "id": "p14",
+   "notes": "no long bus rides",
+   "expected": {
+    "avoid_modes": [
+     "bus"
+    ]
+   }
+  },
+  {
+   "id": "p15",
+   "notes": "we want to see as much as possible, pack it in",
+   "expected": {
+    "pace": "packed",
+    "max_stops_per_day": 6
+   }
+  },
+  {
+   "id": "p16",
+   "notes": "avoid treks, my knees are bad",
+   "expected": {
+    "avoid_kinds": [
+     "peak"
+    ],
+    "avoid_words": [
+     "trek"
+    ],
+    "limited_mobility": true
+   }
+  },
+  {
+   "id": "p17",
+   "notes": "first time in India, excited!",
+   "expected": {}
+  },
+  {
+   "id": "p18",
+   "notes": "anniversary trip",
+   "expected": {}
+  },
+  {
+   "id": "p19",
+   "notes": "don't miss the temples",
+   "expected": {}
+  },
+  {
+   "id": "p20",
+   "notes": "don't forget the markets, we love shopping",
+   "expected": {}
+  },
+  {
+   "id": "h01",
+   "notes": "hum shakahari hain",
+   "expected": {
+    "diet": "vegetarian"
+   }
+  },
+  {
+   "id": "h02",
+   "notes": "I don't do well with heights or long hikes",
+   "expected": {
+    "avoid_kinds": [
+     "peak"
+    ],
+    "avoid_words": [
+     "trek"
+    ]
+   }
+  },
+  {
+   "id": "h03",
+   "notes": "our toddler naps after lunch so keep afternoons light",
+   "expected": {
+    "with_kids": true,
+    "pace": "relaxed",
+    "max_stops_per_day": 3
+   }
+  },
+  {
+   "id": "h04",
+   "notes": "religious places aren't really our thing",
+   "expected": {
+    "avoid_kinds": [
+     "place of worship"
+    ]
+   }
+  },
+  {
+   "id": "h05",
+   "notes": "we'd love to catch the Ganga aarti at Dashashwamedh Ghat",
+   "expected": {
+    "must_include": [
+     "Dashashwamedh Ghat"
+    ]
+   }
+  },
+  {
+   "id": "x01",
+   "split": "holdout",
+   "notes": "temples are not our scene",
+   "expected": {
+    "avoid_kinds": [
+     "place of worship"
+    ]
+   }
+  },
+  {
+   "id": "x02",
+   "split": "holdout",
+   "notes": "my 2 year old is coming, nothing too rushed",
+   "expected": {
+    "with_kids": true,
+    "pace": "relaxed",
+    "max_stops_per_day": 3
+   }
+  },
+  {
+   "id": "x03",
+   "split": "holdout",
+   "notes": "we'd love to see Hawa Mahal at night",
+   "expected": {
+    "must_include": [
+     "Hawa Mahal"
+    ]
+   }
+  },
+  {
+   "id": "x04",
+   "split": "holdout",
+   "notes": "I can't handle heights",
+   "expected": {
+    "avoid_kinds": [
+     "peak"
+    ]
+   }
+  },
+  {
+   "id": "x05",
+   "split": "holdout",
+   "notes": "shakahari khana chahiye",
+   "expected": {
+    "diet": "vegetarian"
+   }
+  },
+  {
+   "id": "x06",
+   "split": "holdout",
+   "notes": "markets are not really our thing",
+   "expected": {
+    "avoid_kinds": [
+     "marketplace",
+     "mall"
+    ]
+   }
+  }
+ ]
+}

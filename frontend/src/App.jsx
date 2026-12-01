@@ -7,7 +7,6 @@ import { Faq, HowItWorks, PopularTrips, WhyGhumi } from "./components/HomeSectio
 import PlanningProgress from "./components/PlanningProgress.jsx";
 import PlanView from "./components/PlanView.jsx";
 import GroupView from "./components/GroupView.jsx";
-import ReelImport from "./components/ReelImport.jsx";
 import SetupNeeded from "./components/SetupNeeded.jsx";
 import TripForm from "./components/TripForm.jsx";
 
@@ -279,6 +278,9 @@ function AppInner() {
 
   return (
     <>
+      <div className="demo-strip" role="note">
+        {t("Ghumi Ghumi is a demo project · no real bookings are made · payments run in Razorpay test mode only")}
+      </div>
       <header className="masthead">
         <div className="masthead-in">
           <button className="wordmark" onClick={goHome} aria-label="Ghumi Ghumi home">
@@ -326,11 +328,8 @@ function AppInner() {
                   <li><span className="usp-n">04</span><div><strong>{t("Keeps watching")}</strong><span>{t("If the forecast turns, it tells you which days to swap.")}</span></div></li>
                 </ul>
               </div>
-              <ReelImport onUse={(fill) => {
-                setPrefill(fill);
-                setTimeout(() => document.getElementById("planner")?.scrollIntoView({ behavior: "smooth" }), 50);
-              }} />
-              <TripForm interests={interests} onSubmit={startTrip} busy={creating || running} ready={Boolean(config)} prefill={prefill} />
+              <TripForm interests={interests} onSubmit={startTrip} busy={creating || running} ready={Boolean(config)}
+                prefill={prefill} onReel={setPrefill} />
             </div>
             <div className="hero-road" aria-hidden="true" />
           </section>

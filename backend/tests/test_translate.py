@@ -12,8 +12,13 @@ def _fake_llm(calls):
     async def fake_ask_json(system, user, **kw):
         calls.append(user)
         items = json.loads(user)["items"]
-        return {"items": [{"id": i["id"], "text": "HI:" + i["text"]} for i in items]}
+        return {"items": [{"id": i["id"], "text": _hi(i["text"])} for i in items]}
     return fake_ask_json
+
+
+def _hi(text):
+    """A stand-in 'translation': real Devanagari, numbers kept (v34 checks both)."""
+    return ("अनुवाद: यह वाक्य हिंदी में है " + "".join(ch for ch in text if ch.isdigit())).strip()
 
 
 def test_translates_dedupes_and_caches(monkeypatch):
@@ -24,13 +29,13 @@ def test_translates_dedupes_and_caches(monkeypatch):
     texts = ["Visit Robber's Cave in the morning.", "Pack a jacket.",
              "Visit Robber's Cave in the morning.", "  "]
     out = asyncio.run(translate.translate_texts(texts, "hi"))
-    assert out[0] == "HI:Visit Robber's Cave in the morning."
+    assert out[0] == _hi("Visit Robber's Cave in the morning.")
     assert out[0] == out[2]
     assert out[3] == "  "
     assert len(calls) == 1 and len(json.loads(calls[0])["items"]) == 2   # deduped
 
     again = asyncio.run(translate.translate_texts(["Pack a jacket."], "hi"))
-    assert again == ["HI:Pack a jacket."]
+    assert again == [_hi("Pack a jacket.")]
     assert len(calls) == 1                                           # served from cache
 
 
@@ -66,3 +71,20 @@ def test_endpoint_rejects_unknown_language(monkeypatch):
         assert client.post("/api/translate", json=body).status_code == 401
         assert client.post("/api/session").status_code == 200   # TestClient keeps the cookie
         assert client.post("/api/translate", json=body).status_code == 400
+
+
+def test_unfaithful_translations_stay_english(monkeypatch):
+    """v34: a 'translation' that changed a number or is not in Hindi is not shown."""
+    monkeypatch.setattr(config, "LLM_ENABLED", True)
+
+    async def sloppy(system, user, **kw):
+        items = json.loads(user)["items"]
+        bad = {0: "सुबह 7 बजे निकलें, किराया 1500 रुपये है",       # numbers changed
+               1: "Leave early, the bus stand is far from the fort"}   # still English
+        return {"items": [{"id": i["id"], "text": bad[i["id"]]} for i in items]}
+
+    monkeypatch.setattr(llm, "ask_json", sloppy)
+    texts = ["Leave by 6 AM, the fare is Rs 1,200 for everyone.",
+             "Leave early, the bus stand is far from the fort."]
+    out, complete = asyncio.run(translate.translate_with_status(texts, "hi"))
+    assert out == texts and complete is False

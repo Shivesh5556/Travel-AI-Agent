@@ -43,7 +43,9 @@ PLACE_WORDS = (
     "lake|beach|falls|waterfall|ghat|ghats|market|bazaar|garden|gardens|bagh|park|"
     "cafe|café|museum|point|peak|hill|hills|dam|caves?|valley|pass|island|bridge|"
     "monastery|gompa|stupa|tomb|maqbara|minar|darwaza|gate|chowk|street|village|"
-    "trek|trail|viewpoint|baoli|stepwell|haveli|bhawan|kund|tal|sarovar|kothi|niwas"
+    "trek|trail|viewpoint|baoli|stepwell|haveli|bhawan|kund|tal|sarovar|kothi|niwas|"
+    # v34, found by the Reel eval: names it used to miss
+    "jhula|ashram|gali|drive|pagoda|estate|town|la|gateway"
 )
 # A name = capitalised words (small joining words like "ka", "of" allowed in
 # the middle), ending in a place word that is itself capitalised. Matching is
@@ -53,6 +55,8 @@ _WORD = r"[A-Z][\w'’\-]*"
 _JOIN = r"(?:ka|ki|ke|of|the|de|da|di|e)"
 PLACE_RE = re.compile(
     rf"\b((?:{_WORD}\s+(?:{_JOIN}\s+)?){{0,4}}(?=[A-Z])(?i:{PLACE_WORDS}))\b")
+# v34: names where the place word comes FIRST ("Lake Pichola", "Gateway of India").
+PLACE_FIRST_RE = re.compile(r"\b((?:Lake|Mount|Gateway of|Fort)\s+[A-Z][\w'’\-]+)")
 CAPITALISED = re.compile(r"^[A-Z]")
 DAYS_RE = re.compile(r"\b(\d{1,2})\s*(?:days?\b|d\s*\d{1,2}\s*n\b)", re.IGNORECASE)
 
@@ -136,8 +140,11 @@ def parse_rules(text: str) -> dict:
     text = (text or "")[:MAX_TEXT]
     city = find_city(text)
     places, seen = [], set()
-    for m in PLACE_RE.finditer(text):
-        name = re.sub(r"\s+", " ", m.group(1)).strip(" -'’")
+    found = [(m.start(), m.group(1)) for m in PLACE_RE.finditer(text) if len(m.group(1).split()) >= 2]
+    found += [(m.start(), m.group(1)) for m in PLACE_FIRST_RE.finditer(text)
+              if not any(m.start() <= s < m.end() or s <= m.start() < s + len(g) for s, g in found)]
+    for _, raw in sorted(found):
+        name = re.sub(r"\s+", " ", raw).strip(" -'’")
         # Keep real names: they start with a capital and are not just "the cafe".
         if not CAPITALISED.match(name) or len(name) < 4 or len(name.split()) < 2:
             continue
@@ -182,6 +189,13 @@ async def read_places(text: str) -> dict:
     city = city.strip()[:60] if isinstance(city, str) and city.strip() else None
     days = (raw or {}).get("days")
     days = days if isinstance(days, int) and 1 <= days <= 21 else None
+    # v34 (found by the Reel eval): the model sometimes drops a place the
+    # rules spotted. Keep the model's list and add any rule find it missed.
+    import llm_checks
+    for extra in rules["places"]:
+        words = llm_checks._distinctive(extra)
+        if not any(words & llm_checks._distinctive(p) for p in places) and len(places) < 10:
+            places.append(extra)
     return {"destination_city": city or rules["destination_city"],
             "places": places or rules["places"], "days": days or rules["days"],
             "via": "model" if places or city else "rules"}

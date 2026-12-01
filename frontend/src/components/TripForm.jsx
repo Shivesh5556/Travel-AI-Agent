@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ReelImport from "./ReelImport.jsx";
 import CityAutocomplete from "./CityAutocomplete";
 import { useMoney } from "../currency.jsx";
 import { useI18n } from "../i18n.jsx";
@@ -62,7 +63,7 @@ function Stepper({ id, label, sub, value, min, max, onChange }) {
   );
 }
 
-export default function TripForm({ interests, onSubmit, busy, ready = true, prefill }) {
+export default function TripForm({ interests, onSubmit, busy, ready = true, prefill, onReel }) {
   const { t } = useI18n();
   const { money } = useMoney();
   const [form, setForm] = useState({
@@ -87,10 +88,13 @@ export default function TripForm({ interests, onSubmit, busy, ready = true, pref
     { city: "Jaipur", location: null, nights: 2 },
   ]);
   const [returnHome, setReturnHome] = useState(true);
+  // v34: the same card can show the Instagram Reel reader instead of the form.
+  const [entry, setEntry] = useState("form");
 
   // A destination card on the home page pre-fills the planner.
   useEffect(() => {
     if (!prefill) return;
+    setEntry("form");           // whatever filled it in, show the filled-in form
     if (prefill.kind === "full") {
       // v33: everything at once - from a group's verdict or an Instagram Reel.
       const today0 = defaultDate(0);
@@ -237,6 +241,22 @@ export default function TripForm({ interests, onSubmit, busy, ready = true, pref
   }
 
   return (
+    entry === "reel" ? (
+    <div className="card form-card" id="planner">
+      <div className="form-head">
+        <div>
+          <p className="eyebrow">{t("Plan from an Instagram Reel")}</p>
+          <h3 className="card-title">{t("Saw a trip on Instagram?")}</h3>
+        </div>
+      </div>
+      <ReelImport embedded onUse={(fill) => onReel?.(fill)} />
+      <div className="entry-switch">
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => setEntry("form")}>
+          {t("← Back to the form")}
+        </button>
+      </div>
+    </div>
+    ) : (
     <form className="card form-card" id="planner" onSubmit={submit}>
       <div className="form-head">
         <div>
@@ -391,6 +411,14 @@ export default function TripForm({ interests, onSubmit, busy, ready = true, pref
         {!ready ? t("Connecting…") : busy ? t("Planning…") : t("Make it fit →")}
       </button>
       <p className="hint center">{t("Free to plan · real places and weather · estimates are always labelled")}</p>
+
+      <div className="entry-switch">
+        <span>{t("Have an Instagram Reel?")}</span>
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => setEntry("reel")}>
+          {t("📸 Plan from the Reel instead")}
+        </button>
+      </div>
     </form>
+    )
   );
 }

@@ -402,7 +402,8 @@ async def _plan_trip(trip_id: str, req: TripRequest) -> dict:
     plan["recommendation_summary"] = recommend.summarize_days(plan["days"])
 
     # ---------- 6: write it up (after the fixes, so the text matches) ----------
-    prose = await _write_itinerary(trip_id, req, plan["days"], tips, prefs)
+    prose = await _write_itinerary(trip_id, req, plan["days"], tips, prefs,
+                                   stay_name=(plan.get("stay") or {}).get("name", ""))
     for day in plan["days"]:
         day["description"] = prose.get(day["day_number"], "")
 
@@ -783,21 +784,13 @@ async def _repair(trip_id: str, req: TripRequest, days: list[dict], prefs: dict)
               f"{day['lunch'].get('name') if day.get('lunch') else '-'}")
 
 
-async def _write_itinerary(trip_id: str, req: TripRequest, days: list[dict],
-                           tips: list[dict], prefs: dict | None = None) -> dict[int, str]:
+def build_itinerary_prompt(req: TripRequest, days: list[dict], tips: list[dict],
+                           prefs: dict | None = None) -> str:
     """
-    Ask the model for the day-by-day prose.
-
-    Returns {day_number: paragraph}. Falls back to a plain template if there
-    is no key or the call fails, so a day always has a description. Every
-    paragraph the model writes is CHECKED against the fixed plan (see
-    _paragraph_is_faithful) and replaced by the template if it drifts.
+    The user message for the itinerary writer. Kept in its own function so the
+    LLM evals (evals/run_llm_evals.py) send the model exactly the same prompt
+    the live app does - an eval on a different prompt would measure nothing.
     """
-    if not config.LLM_ENABLED:
-        return {d["day_number"]: _template_description(d) for d in days}
-
-    await events.emit(trip_id, "write", "Writing the day-by-day plan", kind="think")
-
     lines = []
     for day in days:
         stop_text = "; ".join(
@@ -818,12 +811,41 @@ async def _write_itinerary(trip_id: str, req: TripRequest, days: list[dict],
     if prefs and prefs.get("understood"):
         applied = "Already applied: " + "; ".join(prefs["understood"]) + "\n\n"
 
-    prompt = (
+    return (
         f"{req.as_text()}\n\n{applied}"
         f"{retriever.as_prompt_context(tips)}\n\n"
         f"The fixed plan:\n" + "\n".join(lines) +
         f"\n\nWrite the {len(days)} paragraphs now."
     )
+
+
+def allowed_names(req: TripRequest, tips: list[dict], stay_name: str = "") -> list[str]:
+    """Names a day paragraph may mention besides that day's own stops."""
+    import llm_checks
+    names = [req.source_city, req.destination_city, stay_name]
+    for tip in tips or []:
+        names.append(tip.get("title", ""))
+        names += [m.group(1) for m in llm_checks.NAMED_PLACE_RE.finditer(tip.get("text", ""))]
+    return [n for n in names if n]
+
+
+async def _write_itinerary(trip_id: str, req: TripRequest, days: list[dict],
+                           tips: list[dict], prefs: dict | None = None,
+                           stay_name: str = "") -> dict[int, str]:
+    """
+    Ask the model for the day-by-day prose.
+
+    Returns {day_number: paragraph}. Falls back to a plain template if there
+    is no key or the call fails, so a day always has a description. Every
+    paragraph the model writes is CHECKED against the fixed plan (see
+    _paragraph_is_faithful) and replaced by the template if it drifts.
+    """
+    if not config.LLM_ENABLED:
+        return {d["day_number"]: _template_description(d) for d in days}
+
+    await events.emit(trip_id, "write", "Writing the day-by-day plan", kind="think")
+
+    prompt = build_itinerary_prompt(req, days, tips, prefs)
 
     try:
         text = await llm.ask_text(ITINERARY_PROMPT, prompt, temperature=0.6,
@@ -834,43 +856,69 @@ async def _write_itinerary(trip_id: str, req: TripRequest, days: list[dict],
         return {d["day_number"]: _template_description(d) for d in days}
 
     result = _split_days(text, days)
-    replaced = []
+    allowed = allowed_names(req, tips, stay_name)
+    replaced, repaired, reasons = [], [], []
     for day in days:
-        if not _paragraph_is_faithful(result.get(day["day_number"], ""), day):
+        # The same checks the LLM evals measure (llm_checks.py): no prices,
+        # at least half the stops, and since v34 no places that are not in
+        # the plan - the prompt always said so, now it is enforced.
+        text_now, fixed = check_paragraph(result.get(day["day_number"], ""), day, allowed)
+        if text_now is None:
+            import llm_checks
+            audit = llm_checks.audit_paragraph(result.get(day["day_number"], ""), day, allowed)
+            reasons += audit["problems"]
             result[day["day_number"]] = _template_description(day)
             replaced.append(str(day["day_number"]))
+        else:
+            result[day["day_number"]] = text_now
+            if fixed:
+                repaired.append(f"day {day['day_number']} ({', '.join(dict.fromkeys(fixed))})")
+    if repaired:
+        await events.emit(trip_id, "write_repaired",
+                          "Removed sentences that broke the plan's rules: " + "; ".join(repaired),
+                          kind="think")
     if replaced:
         await events.emit(trip_id, "write_checked",
                           f"Day {', '.join(replaced)}: the model's text did not match the plan "
-                          f"(missing stops or a price), so the plain version is used.", kind="warn")
+                          f"({'; '.join(dict.fromkeys(reasons)) or 'checks failed'}), so the "
+                          f"plain version is used.", kind="warn")
     return result
 
 
 _PRICE_RE = re.compile(r"(₹|\brs\.?\s*\d|\binr\b|\brupees?\b)", re.I)
 
 
-def _paragraph_is_faithful(text: str, day: dict) -> bool:
+def check_paragraph(text: str, day: dict, allowed: list[str] | None = None) -> tuple[str | None, list[str]]:
     """
-    Cheap, strict guard on the LLM's paragraph:
+    The guard on one model paragraph. Returns (text to show, what was removed),
+    or (None, []) when the paragraph cannot be saved and the template is used.
+      1. passes every check (and no weather talk on a dry day) -> shown as is
+      2. otherwise, drop only the offending sentences (v34) -> shown if the
+         rest now passes and still covers at least half the stops
+      3. otherwise -> None: the caller uses the plain template
+    The LLM evals call this same function to measure "shipped" quality.
+    """
+    import llm_checks
+    audit = llm_checks.audit_paragraph(text, day, allowed)
+    if audit["ok"] and not audit["weather"]:
+        return text, []
+    fixed, dropped = llm_checks.repair_paragraph(text, day, allowed)
+    if fixed and dropped:
+        again = llm_checks.audit_paragraph(fixed, day, allowed)
+        if again["ok"] and not again["weather"]:
+            return fixed, dropped
+    return (text, []) if audit["ok"] else (None, [])
+
+
+def _paragraph_is_faithful(text: str, day: dict, allowed: list[str] | None = None) -> bool:
+    """
+    Strict guard on the model's paragraph (details in llm_checks.audit_paragraph):
       - no prices (the budget panel owns every number)
       - if the day has stops, the paragraph mentions at least half of them
-        (by their first distinctive word)
+      - no named place that is not in the plan (v34)
     """
-    if not text:
-        return False
-    if _PRICE_RE.search(text):
-        return False
-    stops = day.get("stops") or []
-    if not stops:
-        return True
-    lowered = text.lower()
-    hits = 0
-    for s in stops:
-        words = [w for w in re.findall(r"[a-z']{4,}", s["name"].lower())
-                 if w not in {"temple", "mandir", "garden", "park", "museum", "road", "the"}]
-        if not words or any(w in lowered for w in words[:2]):
-            hits += 1
-    return hits * 2 >= len(stops)
+    import llm_checks
+    return llm_checks.audit_paragraph(text, day, allowed)["ok"]
 
 
 def _split_days(text: str, days: list[dict]) -> dict[int, str]:
