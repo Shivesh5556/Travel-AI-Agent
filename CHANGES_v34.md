@@ -9,9 +9,8 @@
   It swaps the form card for the Reel reader. "← Back to the form" swaps it back.
   Using a Reel fills in the form (city, days, "Must visit ..." notes) and
   switches back to the form automatically.
-- A thin strip at the top says it is a demo project: no real bookings are
-  made, and payments run in Razorpay test mode only. This is true because
-  `config.py` refuses any key that is not `rzp_test_`.
+- (A "demo project" strip at the top was added in v34 and then removed at
+  the owner's request.)
 
 ## 2. What LLM evals the project had before v34
 

@@ -278,9 +278,6 @@ function AppInner() {
 
   return (
     <>
-      <div className="demo-strip" role="note">
-        {t("Ghumi Ghumi is a demo project · no real bookings are made · payments run in Razorpay test mode only")}
-      </div>
       <header className="masthead">
         <div className="masthead-in">
           <button className="wordmark" onClick={goHome} aria-label="Ghumi Ghumi home">
